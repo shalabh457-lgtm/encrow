@@ -1,10 +1,10 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { formatPrice } from '../data/mockData';
-import { PlusCircle, Trash2, Eye, Briefcase, Star } from 'lucide-react';
+import { PlusCircle, Trash2, Eye, Briefcase, Star, Pencil, Wallet, ShieldCheck, ShoppingBag } from 'lucide-react';
 
 export default function MyGigsPage({ navigate }) {
-  const { gigs, currentUser, deleteGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
+  const { gigs, orders, currentUser, deleteGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
 
   if (!currentUser) {
     return (
@@ -46,16 +46,38 @@ export default function MyGigsPage({ navigate }) {
       currentUser.username === 'demo_seller' // show sample seller gigs
   );
 
+  // Seller analytics
+  const sellerOrders = orders.filter(
+    (o) =>
+      o.sellerUsername?.toLowerCase() === currentUser.username?.toLowerCase() ||
+      currentUser.username === 'demo_seller'
+  );
+  const completedEarnings = sellerOrders
+    .filter((o) => o.status === 'Completed')
+    .reduce((sum, o) => sum + (o.sellerPayout || Math.round(o.price * 0.95)), 0);
+  const lockedInEscrow = sellerOrders
+    .filter((o) => o.escrowLocked)
+    .reduce((sum, o) => sum + o.price, 0);
+  const activeOrdersCount = sellerOrders.filter(
+    (o) => o.status !== 'Completed' && o.status !== 'Refunded'
+  ).length;
+  const avgRating =
+    myGigs.length > 0
+      ? (
+        myGigs.reduce((sum, g) => sum + (g.totalStars / g.starNumber || 5), 0) / myGigs.length
+      ).toFixed(1)
+      : '5.0';
+
   return (
     <div style={{ padding: '40px 0 80px', background: 'var(--bg-main)' }}>
       <div className="container">
         {/* Header */}
-        <div className="catalog-header" style={{ marginBottom: '28px' }}>
+        <div className="catalog-header" style={{ marginBottom: '24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <h1 className="catalog-title">Seller Dashboard • My Gigs</h1>
               <p className="catalog-subtitle">
-                Manage your active listings, view performance, and publish new freelance offerings.
+                Manage your active listings, track escrow earnings, and publish new freelance offerings.
               </p>
             </div>
             <button
@@ -65,6 +87,46 @@ export default function MyGigsPage({ navigate }) {
               <PlusCircle size={18} />
               <span>Add New Gig</span>
             </button>
+          </div>
+        </div>
+
+        {/* Analytics KPI Cards */}
+        <div className="analytics-kpi-grid" style={{ marginBottom: '28px' }}>
+          <div className="kpi-card">
+            <div className="kpi-icon" style={{ background: 'var(--primary-light)', color: 'var(--primary)' }}>
+              <Wallet size={20} />
+            </div>
+            <div>
+              <div className="kpi-label">Released Earnings</div>
+              <div className="kpi-value">{formatPrice(completedEarnings)}</div>
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-icon" style={{ background: 'var(--accent-gold-light)', color: '#b45309' }}>
+              <ShieldCheck size={20} />
+            </div>
+            <div>
+              <div className="kpi-label">Locked in Escrow</div>
+              <div className="kpi-value">{formatPrice(lockedInEscrow)}</div>
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-icon" style={{ background: 'var(--accent-blue-light)', color: 'var(--accent-blue)' }}>
+              <ShoppingBag size={20} />
+            </div>
+            <div>
+              <div className="kpi-label">Active Orders</div>
+              <div className="kpi-value">{activeOrdersCount}</div>
+            </div>
+          </div>
+          <div className="kpi-card">
+            <div className="kpi-icon" style={{ background: 'var(--accent-purple-light)', color: 'var(--accent-purple)' }}>
+              <Star size={20} />
+            </div>
+            <div>
+              <div className="kpi-label">Avg. Gig Rating</div>
+              <div className="kpi-value">{avgRating} / 5.0</div>
+            </div>
           </div>
         </div>
 
@@ -144,6 +206,15 @@ export default function MyGigsPage({ navigate }) {
                             >
                               <Eye size={15} />
                               <span>View</span>
+                            </button>
+                            <button
+                              className="btn-outline"
+                              style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                              onClick={() => navigate('add-gig', { edit: gig.id })}
+                              title="Edit Gig"
+                            >
+                              <Pencil size={15} />
+                              <span>Edit</span>
                             </button>
                             <button
                               className="btn-outline"

@@ -4,17 +4,20 @@ import { CATEGORIES } from '../data/mockData';
 import GigCard from '../components/GigCard';
 import { PlusCircle, Image, Sparkles, ShieldCheck } from 'lucide-react';
 
-export default function AddGigPage({ navigate }) {
-  const { currentUser, addGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
+export default function AddGigPage({ routeParams, navigate }) {
+  const { currentUser, gigs, addGig, updateGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
 
-  const [title, setTitle] = useState('');
-  const [cat, setCat] = useState(CATEGORIES[0]);
-  const [price, setPrice] = useState('3500');
-  const [deliveryTime, setDeliveryTime] = useState('3 days');
-  const [revisions, setRevisions] = useState('Unlimited');
-  const [shortDesc, setShortDesc] = useState('');
-  const [fullDesc, setFullDesc] = useState('');
-  const [imgUrl, setImgUrl] = useState('https://picsum.photos/seed/newgig/800/400');
+  const editId = routeParams?.edit || '';
+  const editingGig = editId ? gigs.find((g) => g.id === editId) : null;
+
+  const [title, setTitle] = useState(editingGig?.title || '');
+  const [cat, setCat] = useState(editingGig?.cat || CATEGORIES[0]);
+  const [price, setPrice] = useState(editingGig ? String(editingGig.price) : '3500');
+  const [deliveryTime, setDeliveryTime] = useState(editingGig?.deliveryTime || '3 days');
+  const [revisions, setRevisions] = useState(editingGig?.revisions || 'Unlimited');
+  const [shortDesc, setShortDesc] = useState(editingGig?.description || '');
+  const [fullDesc, setFullDesc] = useState(editingGig?.fullDesc || '');
+  const [imgUrl, setImgUrl] = useState(editingGig?.img || 'https://picsum.photos/seed/newgig/800/400');
 
   const [loading, setLoading] = useState(false);
 
@@ -57,7 +60,7 @@ export default function AddGigPage({ navigate }) {
 
     setLoading(true);
     setTimeout(() => {
-      const created = addGig({
+      const payload = {
         title: title.startsWith('I will') ? title : `I will ${title}`,
         cat: cat,
         price: Number(price),
@@ -73,10 +76,18 @@ export default function AddGigPage({ navigate }) {
           standard: { name: 'Standard', price: Math.round(Number(price) * 1.5), delivery: '4 days', revisions: 'Unlimited', desc: 'Enhanced delivery with source files' },
           premium: { name: 'Premium', price: Math.round(Number(price) * 2.5), delivery: '7 days', revisions: 'Unlimited', desc: 'Full commercial package with VIP support' }
         }
-      });
-      setLoading(false);
-      navigate('gig-detail', { id: created.id });
-    }, 600);
+      };
+
+      if (editingGig) {
+        updateGig(editingGig.id, payload);
+        setLoading(false);
+        navigate('gig-detail', { id: editingGig.id });
+      } else {
+        const created = addGig(payload);
+        setLoading(false);
+        navigate('gig-detail', { id: created.id });
+      }
+    }, 500);
   };
 
   const previewGig = {
@@ -100,7 +111,9 @@ export default function AddGigPage({ navigate }) {
         <div className="catalog-header" style={{ marginBottom: '32px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h1 className="catalog-title">Create & Publish a New Gig</h1>
+              <h1 className="catalog-title">
+                {editingGig ? 'Edit Your Gig' : 'Create & Publish a New Gig'}
+              </h1>
               <p className="catalog-subtitle">
                 Fill in the details below. All buyer orders on your gig will be protected by Trust+ Escrow.
               </p>

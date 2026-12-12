@@ -2149,3 +2149,166 @@ img {
   .otp-boxes { gap: 6px; }
 }
 
+
+
+/* ==========================================================================
+   New Frontend Features: Messages Inbox, Seller KPIs, Notifications & Dark Mode
+   ========================================================================== */
+
+.badge-danger {
+  background: var(--danger-light);
+  color: #b91c1c;
+}
+
+.notif-dropdown {
+  width: 320px !important;
+  right: 0;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+/* Seller Dashboard Analytics KPI Cards */
+.analytics-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow-xs);
+}
+
+.kpi-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kpi-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--dark);
+  margin-top: 2px;
+}
+
+/* Messages / Inbox Page */
+.messages-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  min-height: 560px;
+  max-height: 680px;
+  box-shadow: var(--shadow-sm);
+}
+
+.messages-sidebar {
+  border-right: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+}
+
+.conv-list-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--transition-fast);
+}
+
+.conv-list-item:hover {
+  background: var(--bg-subtle);
+}
+
+.conv-list-item.active {
+  background: var(--primary-light);
+  border-left: 3px solid var(--primary);
+}
+
+.messages-chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-card);
+}
+
+@media (max-width: 820px) {
+  .messages-layout {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+  .messages-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--border-light);
+    max-height: 220px;
+  }
+}
+
+/* Dark Mode Theme Overrides */
+[data-theme="dark"] {
+  --dark: #f8fafc;
+  --dark-surface: #1e293b;
+  --text-main: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-light: #64748b;
+
+  --bg-main: #0b1120;
+  --bg-card: #111827;
+  --bg-subtle: #1e293b;
+
+  --border-light: #263248;
+  --border-subtle: #1e293b;
+
+  --primary-light: rgba(16, 185, 129, 0.14);
+  --primary-border: rgba(16, 185, 129, 0.35);
+  --accent-gold-light: rgba(245, 158, 11, 0.16);
+  --accent-blue-light: rgba(59, 130, 246, 0.16);
+  --accent-purple-light: rgba(139, 92, 246, 0.16);
+  --danger-light: rgba(239, 68, 68, 0.16);
+}
+
+[data-theme="dark"] .navbar-wrapper:not(.transparent-hero),
+[data-theme="dark"] .navbar-wrapper.scrolled,
+[data-theme="dark"] .category-bar,
+[data-theme="dark"] .modal-card,
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .order-card,
+[data-theme="dark"] .gig-card,
+[data-theme="dark"] .order-box,
+[data-theme="dark"] .gig-detail-section,
+[data-theme="dark"] .seller-profile-card {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-light) !important;
+}
+
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] select {
+  background-color: var(--bg-subtle);
+  color: var(--text-main);
+  border-color: var(--border-light);
+}

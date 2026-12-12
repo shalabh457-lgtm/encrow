@@ -15,11 +15,21 @@ import {
   Share2,
   MessageSquare,
   Award,
-  Globe
+  Globe,
+  ChevronDown
 } from 'lucide-react';
 
 export default function GigDetailPage({ routeParams, navigate }) {
-  const { gigs, favorites, toggleFavorite, addToast } = useApp();
+  const {
+    gigs,
+    favorites,
+    toggleFavorite,
+    addToast,
+    reviews,
+    addReview,
+    startOrGetConversation,
+    currentUser
+  } = useApp();
 
   const gigId = routeParams?.id;
   const gig = gigs.find((g) => g.id === gigId) || gigs[0];
@@ -27,6 +37,9 @@ export default function GigDetailPage({ routeParams, navigate }) {
   const [activePackageKey, setActivePackageKey] = useState('basic');
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
+  const [newRating, setNewRating] = useState(5);
+  const [newComment, setNewComment] = useState('');
 
   if (!gig) {
     return (
@@ -79,6 +92,48 @@ export default function GigDetailPage({ routeParams, navigate }) {
     navigator.clipboard?.writeText(window.location.href);
     addToast('Gig link copied to clipboard! 📋');
   };
+
+  const handleContactSeller = () => {
+    const convId = startOrGetConversation(gig.username, { id: gig.id, title: gig.title });
+    if (convId) navigate('messages', { id: convId });
+  };
+
+  const handleSubmitReview = (e) => {
+    e.preventDefault();
+    if (!newComment.trim()) return;
+    const ok = addReview(gig.id, { rating: newRating, comment: newComment });
+    if (ok) {
+      setNewComment('');
+      setNewRating(5);
+    }
+  };
+
+  const gigReviews = reviews[gig.id] || [
+    {
+      id: 'default-1',
+      author: 'Alex Robertson',
+      country: 'United States',
+      rating: 5,
+      date: '2 weeks ago',
+      comment:
+        'Outstanding work! Exceeded all expectations. Communication was flawless and delivery was ahead of schedule. The escrow protection gave me total confidence.'
+    }
+  ];
+
+  const faqs = [
+    {
+      q: 'How does Trust+ Escrow protect my payment?',
+      a: 'When you place an order, your payment is held securely in Trust+ Escrow. Funds are only released to the freelancer after you inspect and approve the final deliverables.'
+    },
+    {
+      q: 'What if I need changes after delivery?',
+      a: 'You can click "Request Revision" right from your Orders & Escrow Vault. Funds stay safely locked until you are satisfied.'
+    },
+    {
+      q: 'Can I request a custom quote or milestone plan?',
+      a: 'Yes! Click "Contact Seller" to open a direct chat and receive a tailored Escrow Custom Offer.'
+    }
+  ];
 
   return (
     <div className="gig-detail-page">
@@ -214,13 +269,22 @@ export default function GigDetailPage({ routeParams, navigate }) {
                   <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: '8px 0 16px', lineHeight: 1.5 }}>
                     Professional digital creator with 6+ years of verified industry experience delivering premium creative and technical solutions.
                   </p>
-                  <button
-                    className="btn-outline"
-                    onClick={() => navigate('profile', { user: gig.username })}
-                  >
-                    <User size={15} />
-                    <span>View Full Profile & Gigs</span>
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      className="btn-outline"
+                      onClick={() => navigate('profile', { user: gig.username })}
+                    >
+                      <User size={15} />
+                      <span>View Full Profile & Gigs</span>
+                    </button>
+                    <button
+                      className="btn-primary"
+                      onClick={handleContactSeller}
+                    >
+                      <MessageSquare size={15} />
+                      <span>Contact Seller</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -245,43 +309,114 @@ export default function GigDetailPage({ routeParams, navigate }) {
               </div>
             </div>
 
-            {/* Reviews Section */}
+            {/* FAQ Accordion */}
             <div className="gig-detail-section">
-              <h3 className="gig-section-title">Client Reviews</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                {[
-                  {
-                    name: 'Alex Robertson',
-                    country: 'United States',
-                    rating: 5,
-                    date: '2 weeks ago',
-                    comment:
-                      'Outstanding work! Exceeded all expectations. The communication was flawless and delivery was 2 days ahead of schedule. The escrow protection gave me total confidence.'
-                  },
-                  {
-                    name: 'Sarah Chen',
-                    country: 'Singapore',
-                    rating: 5,
-                    date: '1 month ago',
-                    comment:
-                      'Extremely professional. Understood the brand guidelines immediately and delivered pixel-perfect assets. Will definitely order the premium package again!'
-                  }
-                ].map((rev, idx) => (
+              <h3 className="gig-section-title">Frequently Asked Questions</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {faqs.map((item, idx) => (
                   <div
                     key={idx}
                     style={{
+                      border: '1px solid var(--border-light)',
+                      borderRadius: 'var(--radius-md)',
+                      overflow: 'hidden'
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIdx(openFaqIdx === idx ? -1 : idx)}
+                      style={{
+                        width: '100%',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontWeight: '700',
+                        fontSize: '0.92rem',
+                        color: 'var(--dark)',
+                        textAlign: 'left',
+                        background: 'var(--bg-subtle)'
+                      }}
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        size={16}
+                        style={{
+                          transform: openFaqIdx === idx ? 'rotate(180deg)' : 'none',
+                          transition: 'transform 0.2s'
+                        }}
+                      />
+                    </button>
+                    {openFaqIdx === idx && (
+                      <div style={{ padding: '14px 16px', fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Reviews Section */}
+            <div className="gig-detail-section">
+              <h3 className="gig-section-title">Client Reviews ({gigReviews.length})</h3>
+
+              {/* Add Review Form */}
+              <form
+                onSubmit={handleSubmitReview}
+                style={{
+                  background: 'var(--bg-subtle)',
+                  padding: '18px',
+                  borderRadius: 'var(--radius-md)',
+                  marginBottom: '24px'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+                  <span style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--dark)' }}>
+                    {currentUser ? `Write a review as ${currentUser.username}` : 'Sign in to leave a review'}
+                  </span>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button key={star} type="button" onClick={() => setNewRating(star)}>
+                        <Star
+                          size={18}
+                          fill={star <= newRating ? '#f59e0b' : 'none'}
+                          color={star <= newRating ? '#f59e0b' : '#cbd5e1'}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <textarea
+                  rows={2}
+                  className="form-textarea"
+                  placeholder="Share your experience with this freelancer..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  style={{ marginBottom: '10px' }}
+                />
+                <button type="submit" className="btn-primary" style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+                  Post Review
+                </button>
+              </form>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                {gigReviews.map((rev, idx) => (
+                  <div
+                    key={rev.id || idx}
+                    style={{
                       paddingBottom: '20px',
-                      borderBottom: idx === 0 ? '1px solid var(--border-light)' : 'none'
+                      borderBottom: idx < gigReviews.length - 1 ? '1px solid var(--border-light)' : 'none'
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <div className="user-avatar-placeholder" style={{ width: 32, height: 32, fontSize: '0.8rem' }}>
-                          {rev.name[0]}
+                          {(rev.author || rev.name || 'U')[0].toUpperCase()}
                         </div>
                         <div>
                           <div style={{ fontWeight: '700', fontSize: '0.9rem', color: 'var(--dark)' }}>
-                            {rev.name}
+                            {rev.author || rev.name}
                           </div>
                           <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                             {rev.country} • {rev.date}
@@ -294,7 +429,7 @@ export default function GigDetailPage({ routeParams, navigate }) {
                         ))}
                       </div>
                     </div>
-                    <p style={{ fontSize: '0.9rem', color: '#475569', lineHeight: 1.5 }}>
+                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
                       "{rev.comment}"
                     </p>
                   </div>

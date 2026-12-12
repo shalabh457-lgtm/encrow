@@ -1,11 +1,33 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Wallet, X, CheckCircle, ShieldCheck } from 'lucide-react';
+import {
+  Wallet,
+  X,
+  ShieldCheck,
+  ArrowDownLeft,
+  ArrowUpRight,
+  History,
+  Landmark
+} from 'lucide-react';
 
 export default function WalletModal() {
-  const { walletModalOpen, setWalletModalOpen, currentUser, topUpWallet } = useApp();
+  const {
+    walletModalOpen,
+    setWalletModalOpen,
+    currentUser,
+    topUpWallet,
+    withdrawWallet,
+    transactions
+  } = useApp();
+
+  const [activeTab, setActiveTab] = useState('topup'); // 'topup' | 'withdraw' | 'history'
   const [customAmount, setCustomAmount] = useState('');
   const [selectedPreset, setSelectedPreset] = useState(2000);
+  const [paymentMethod, setPaymentMethod] = useState('UPI (GPay / PhonePe)');
+  const [withdrawAmount, setWithdrawAmount] = useState('');
+  const [withdrawMethod, setWithdrawMethod] = useState('UPI');
+  const [withdrawDest, setWithdrawDest] = useState('');
+  const [withdrawError, setWithdrawError] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!walletModalOpen) return null;
@@ -23,24 +45,41 @@ export default function WalletModal() {
 
     setLoading(true);
     setTimeout(() => {
-      topUpWallet(amount);
+      topUpWallet(amount, paymentMethod);
       setLoading(false);
       setCustomAmount('');
-    }, 700);
+    }, 500);
   };
+
+  const handleWithdraw = (e) => {
+    e.preventDefault();
+    setWithdrawError('');
+    const res = withdrawWallet(withdrawAmount, withdrawMethod, withdrawDest);
+    if (!res.success) {
+      setWithdrawError(res.message);
+    } else {
+      setWithdrawAmount('');
+      setWithdrawDest('');
+      setActiveTab('history');
+    }
+  };
+
+  const userTransactions = transactions.filter(
+    (t) =>
+      !currentUser ||
+      t.username?.toLowerCase() === currentUser.username?.toLowerCase() ||
+      currentUser.username === 'demo_buyer'
+  );
 
   return (
     <div className="modal-overlay" onClick={() => setWalletModalOpen(false)}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card" style={{ maxWidth: '520px' }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="modal-title">
             <Wallet size={22} color="var(--primary)" />
-            <span>Top Up Trust+ Wallet</span>
+            <span>Trust+ Wallet & Ledger</span>
           </h2>
-          <button
-            className="modal-close-btn"
-            onClick={() => setWalletModalOpen(false)}
-          >
+          <button className="modal-close-btn" onClick={() => setWalletModalOpen(false)}>
             <X size={20} />
           </button>
         </div>
@@ -51,17 +90,17 @@ export default function WalletModal() {
             background: 'var(--bg-subtle)',
             borderRadius: 'var(--radius-md)',
             padding: '16px 20px',
-            marginBottom: '24px',
+            marginBottom: '18px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between'
           }}
         >
           <div>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: '600' }}>
-              CURRENT BALANCE
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+              AVAILABLE BALANCE
             </div>
-            <div style={{ fontSize: '1.4rem', fontWeight: '800', color: 'var(--dark)' }}>
+            <div style={{ fontSize: '1.5rem', fontWeight: '800', color: 'var(--dark)' }}>
               ₹{(currentUser?.walletBalance || 0).toLocaleString('en-IN')}
             </div>
           </div>
@@ -71,67 +110,210 @@ export default function WalletModal() {
           </div>
         </div>
 
-        {/* Presets */}
-        <div className="form-group">
-          <label className="form-label">Select Amount</label>
-          <div className="wallet-presets-grid">
-            {presets.map((amt) => (
-              <button
-                key={amt}
-                type="button"
-                className={`preset-btn ${selectedPreset === amt ? 'active' : ''}`}
-                onClick={() => handlePresetClick(amt)}
+        {/* Modal Tabs */}
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
+          {[
+            { id: 'topup', label: 'Top Up', icon: <ArrowDownLeft size={14} /> },
+            { id: 'withdraw', label: 'Withdraw', icon: <Landmark size={14} /> },
+            { id: 'history', label: `History (${userTransactions.length})`, icon: <History size={14} /> }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`order-tab-pill ${activeTab === tab.id ? 'active' : ''}`}
+              style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', padding: '8px 10px' }}
+            >
+              {tab.icon}
+              <span>{tab.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* TOP UP TAB */}
+        {activeTab === 'topup' && (
+          <>
+            <div className="form-group">
+              <label className="form-label">Select Amount</label>
+              <div className="wallet-presets-grid">
+                {presets.map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    className={`preset-btn ${selectedPreset === amt ? 'active' : ''}`}
+                    onClick={() => handlePresetClick(amt)}
+                  >
+                    ₹{amt.toLocaleString('en-IN')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Or Custom Amount (₹)</label>
+              <input
+                type="number"
+                className="form-input"
+                placeholder="e.g. 3500"
+                value={customAmount}
+                onChange={(e) => {
+                  setCustomAmount(e.target.value);
+                  setSelectedPreset(null);
+                }}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Payment Method</label>
+              <select
+                className="form-input"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
               >
-                ₹{amt.toLocaleString('en-IN')}
-              </button>
-            ))}
+                <option value="UPI (GPay / PhonePe)">UPI (GPay / PhonePe / Paytm)</option>
+                <option value="Credit / Debit Card">Credit / Debit Card</option>
+                <option value="Net Banking">Net Banking</option>
+              </select>
+            </div>
+
+            <button
+              type="button"
+              className="btn-submit"
+              onClick={handlePay}
+              disabled={loading}
+              style={{ width: '100%' }}
+            >
+              {loading
+                ? 'Processing...'
+                : `Add ₹${Number(customAmount || selectedPreset || 0).toLocaleString('en-IN')} to Wallet`}
+            </button>
+          </>
+        )}
+
+        {/* WITHDRAW TAB */}
+        {activeTab === 'withdraw' && (
+          <form onSubmit={handleWithdraw}>
+            {withdrawError && (
+              <div
+                style={{
+                  background: 'var(--danger-light)',
+                  color: '#991b1b',
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  fontSize: '0.84rem',
+                  marginBottom: '14px'
+                }}
+              >
+                {withdrawError}
+              </div>
+            )}
+            <div className="form-group">
+              <label className="form-label">Withdrawal Amount (₹)</label>
+              <input
+                type="number"
+                required
+                min="100"
+                className="form-input"
+                placeholder="Enter amount to withdraw"
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e.target.value)}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Payout Method</label>
+              <select
+                className="form-input"
+                value={withdrawMethod}
+                onChange={(e) => setWithdrawMethod(e.target.value)}
+              >
+                <option value="UPI">Instant UPI Transfer</option>
+                <option value="Bank IMPS">Bank Account (IMPS / NEFT)</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">
+                {withdrawMethod === 'UPI' ? 'UPI ID' : 'Account Number & IFSC'}
+              </label>
+              <input
+                type="text"
+                required
+                className="form-input"
+                placeholder={withdrawMethod === 'UPI' ? 'yourname@upi' : 'ACCT-XXXX / HDFC0001234'}
+                value={withdrawDest}
+                onChange={(e) => setWithdrawDest(e.target.value)}
+              />
+            </div>
+
+            <button type="submit" className="btn-submit" style={{ width: '100%' }}>
+              Withdraw to {withdrawMethod}
+            </button>
+          </form>
+        )}
+
+        {/* TRANSACTION HISTORY TAB */}
+        {activeTab === 'history' && (
+          <div style={{ maxHeight: '300px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {userTransactions.length > 0 ? (
+              userTransactions.map((txn) => {
+                const isCredit = txn.direction === 'credit';
+                return (
+                  <div
+                    key={txn.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '12px',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'var(--bg-subtle)',
+                      border: '1px solid var(--border-light)'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: isCredit ? 'var(--primary-light)' : 'var(--danger-light)',
+                          color: isCredit ? 'var(--primary)' : 'var(--danger)'
+                        }}
+                      >
+                        {isCredit ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
+                      </div>
+                      <div>
+                        <div style={{ fontWeight: '700', fontSize: '0.88rem', color: 'var(--dark)' }}>
+                          {txn.type}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {txn.description} • {txn.date}
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        fontWeight: '800',
+                        fontSize: '0.92rem',
+                        color: isCredit ? 'var(--primary)' : 'var(--danger)'
+                      }}
+                    >
+                      {isCredit ? '+' : '-'}₹{Number(txn.amount).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '24px 0' }}>
+                No wallet transactions yet.
+              </p>
+            )}
           </div>
-        </div>
-
-        {/* Custom Input */}
-        <div className="form-group">
-          <label className="form-label">Or Custom Amount (₹)</label>
-          <input
-            type="number"
-            className="form-input"
-            placeholder="e.g. 3500"
-            value={customAmount}
-            onChange={(e) => {
-              setCustomAmount(e.target.value);
-              setSelectedPreset(Number(e.target.value));
-            }}
-          />
-        </div>
-
-        {/* Security Note */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontSize: '0.8rem',
-            color: 'var(--text-muted)',
-            marginBottom: '24px'
-          }}
-        >
-          <CheckCircle size={15} color="var(--primary)" />
-          <span>Instant mock UPI/card authorization. 100% simulated sandbox.</span>
-        </div>
-
-        <button
-          className="btn-submit"
-          onClick={handlePay}
-          disabled={loading}
-        >
-          {loading ? (
-            <span>Processing Payment...</span>
-          ) : (
-            <span>
-              Proceed to Add ₹
-              {(Number(customAmount || selectedPreset) || 0).toLocaleString('en-IN')}
-            </span>
-          )}
-        </button>
+        )}
       </div>
     </div>
   );

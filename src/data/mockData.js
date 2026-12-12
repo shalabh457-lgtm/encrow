@@ -463,7 +463,7 @@ export const INITIAL_USERS = [
     phone: "+91 98765 43210",
     desc: "Award-winning designer & full-stack architect with over 8 years experience building digital products.",
     isSeller: true,
-    walletBalance: 25000,
+    walletBalance: 0,
     rating: 4.9,
     memberSince: "Jan 2022",
     skills: ["React", "UI/UX", "WordPress", "Node.js", "Brand Strategy"]
@@ -477,7 +477,7 @@ export const INITIAL_USERS = [
     phone: "+1 555 123 4567",
     desc: "Tech founder seeking premier talent for web development and growth marketing.",
     isSeller: false,
-    walletBalance: 40000,
+    walletBalance: 0,
     memberSince: "Aug 2023",
     skills: ["Product Management", "Growth"]
   }

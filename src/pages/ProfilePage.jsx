@@ -11,11 +11,13 @@ import {
   PlusCircle,
   MessageSquare,
   Award,
-  CheckCircle2
+  CheckCircle2,
+  Pencil,
+  X
 } from 'lucide-react';
 
 export default function ProfilePage({ routeParams, navigate }) {
-  const { gigs, users, currentUser, addToast } = useApp();
+  const { gigs, users, currentUser, updateProfile, startOrGetConversation, sendMessage } = useApp();
 
   const targetUsername = routeParams?.user || currentUser?.username || 'webdesigner_pro';
   const matchedUser = users.find(
@@ -24,6 +26,11 @@ export default function ProfilePage({ routeParams, navigate }) {
 
   const [messageOpen, setMessageOpen] = useState(false);
   const [msgText, setMsgText] = useState('');
+  const [editOpen, setEditOpen] = useState(false);
+  const [editBio, setEditBio] = useState(matchedUser?.desc || '');
+  const [editCountry, setEditCountry] = useState(matchedUser?.country || 'India');
+  const [editLanguages, setEditLanguages] = useState(matchedUser?.languages || 'English, Hindi');
+  const [editSkills, setEditSkills] = useState((matchedUser?.skills || []).join(', '));
 
   const profile = {
     username: targetUsername,
@@ -32,7 +39,7 @@ export default function ProfilePage({ routeParams, navigate }) {
     description:
       matchedUser?.desc ||
       'Hi, I am a professional freelancer with 5+ years of experience delivering bespoke creative and software solutions. I strive to achieve 100% client satisfaction on every milestone.',
-    languages: 'English, Hindi',
+    languages: matchedUser?.languages || 'English, Hindi',
     skills: matchedUser?.skills || ['Web Design', 'UI/UX', 'WordPress', 'React', 'Brand Strategy', 'Escrow Certified'],
     rating: matchedUser?.rating || 4.9,
     isSeller: matchedUser ? matchedUser.isSeller : true
@@ -53,9 +60,28 @@ export default function ProfilePage({ routeParams, navigate }) {
   const handleSendMessage = (e) => {
     e.preventDefault();
     if (!msgText.trim()) return;
-    addToast(`Message sent to ${targetUsername}! They usually respond within 1 hour. 💬`);
-    setMsgText('');
-    setMessageOpen(false);
+    const convId = startOrGetConversation(targetUsername);
+    if (convId) {
+      sendMessage(convId, msgText);
+      setMsgText('');
+      setMessageOpen(false);
+      navigate('messages', { id: convId });
+    }
+  };
+
+  const handleSaveProfile = (e) => {
+    e.preventDefault();
+    const parsedSkills = editSkills
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    updateProfile({
+      desc: editBio,
+      country: editCountry,
+      languages: editLanguages,
+      skills: parsedSkills.length > 0 ? parsedSkills : profile.skills
+    });
+    setEditOpen(false);
   };
 
   return (
@@ -130,14 +156,30 @@ export default function ProfilePage({ routeParams, navigate }) {
                   <span>Contact Me</span>
                 </button>
               ) : (
-                <button
-                  className="btn-primary"
-                  style={{ width: '100%' }}
-                  onClick={() => navigate('add-gig')}
-                >
-                  <PlusCircle size={16} />
-                  <span>Create New Gig</span>
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <button
+                    className="btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={() => navigate('add-gig')}
+                  >
+                    <PlusCircle size={16} />
+                    <span>Create New Gig</span>
+                  </button>
+                  <button
+                    className="btn-outline"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      setEditBio(profile.description);
+                      setEditCountry(profile.country);
+                      setEditLanguages(profile.languages);
+                      setEditSkills(profile.skills.join(', '));
+                      setEditOpen(true);
+                    }}
+                  >
+                    <Pencil size={15} />
+                    <span>Edit Profile</span>
+                  </button>
+                </div>
               )}
 
               {/* Message Dropdown Form */}
@@ -259,6 +301,63 @@ export default function ProfilePage({ routeParams, navigate }) {
           </div>
         </div>
       </div>
+
+      {/* Edit Profile Modal */}
+      {editOpen && (
+        <div className="modal-overlay" onClick={() => setEditOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">Edit Your Profile</h2>
+              <button className="modal-close-btn" onClick={() => setEditOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleSaveProfile}>
+              <div className="form-group">
+                <label className="form-label">Bio / About You</label>
+                <textarea
+                  rows={4}
+                  required
+                  className="form-textarea"
+                  value={editBio}
+                  onChange={(e) => setEditBio(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Country</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editCountry}
+                  onChange={(e) => setEditCountry(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Languages</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={editLanguages}
+                  onChange={(e) => setEditLanguages(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Skills (comma-separated)</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="React, UI/UX, Node.js, Figma"
+                  value={editSkills}
+                  onChange={(e) => setEditSkills(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="btn-submit">
+                Save Profile Changes
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

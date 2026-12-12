@@ -22,6 +22,7 @@ import ProfilePage from './pages/ProfilePage';
 import OrdersPage from './pages/OrdersPage';
 import MyGigsPage from './pages/MyGigsPage';
 import AddGigPage from './pages/AddGigPage';
+import MessagesPage from './pages/MessagesPage';
 
 // Adapter wrappers to read params/query for components
 function GigsWrapper({ navigate }) {
@@ -52,6 +53,22 @@ function ProfileWrapper({ navigate }) {
   return <ProfilePage routeParams={routeParams} navigate={navigate} />;
 }
 
+function MessagesWrapper({ navigate }) {
+  const [searchParams] = useSearchParams();
+  const routeParams = {
+    id: searchParams.get('id') || ''
+  };
+  return <MessagesPage routeParams={routeParams} navigate={navigate} />;
+}
+
+function AddGigWrapper({ navigate }) {
+  const [searchParams] = useSearchParams();
+  const routeParams = {
+    edit: searchParams.get('edit') || ''
+  };
+  return <AddGigPage routeParams={routeParams} navigate={navigate} />;
+}
+
 function MainApp() {
   const rrdNavigate = useNavigate();
   const location = useLocation();
@@ -76,6 +93,7 @@ function MainApp() {
     if (params.cat) query.set('cat', params.cat);
     if (params.search) query.set('search', params.search);
     if (params.favOnly) query.set('favOnly', 'true');
+    if (params.edit) query.set('edit', params.edit);
 
     const queryString = query.toString();
     const targetUrl = queryString ? `${path}?${queryString}` : path;
@@ -114,8 +132,9 @@ function MainApp() {
           <Route path="/profile" element={<ProfileWrapper navigate={navigate} />} />
           <Route path="/profile/:user" element={<ProfileWrapper navigate={navigate} />} />
           <Route path="/orders" element={<OrdersPage navigate={navigate} />} />
+          <Route path="/messages" element={<MessagesWrapper navigate={navigate} />} />
           <Route path="/my-gigs" element={<MyGigsPage navigate={navigate} />} />
-          <Route path="/add-gig" element={<AddGigPage navigate={navigate} />} />
+          <Route path="/add-gig" element={<AddGigWrapper navigate={navigate} />} />
           {/* Fallback route */}
           <Route path="*" element={<HomePage navigate={navigate} />} />
         </Routes>

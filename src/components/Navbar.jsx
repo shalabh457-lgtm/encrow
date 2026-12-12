@@ -13,7 +13,11 @@ import {
   ChevronDown,
   Menu,
   X,
-  Sparkles
+  Sparkles,
+  Bell,
+  MessageSquare,
+  Moon,
+  Sun
 } from 'lucide-react';
 
 export default function Navbar({ currentRoute, navigate, isHero = false }) {
@@ -22,6 +26,11 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
     logout,
     favorites,
     orders,
+    notifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    darkMode,
+    toggleDarkMode,
     setWalletModalOpen,
     setAuthModalOpen,
     setAuthMode,
@@ -32,8 +41,12 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
 
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const notifRef = useRef(null);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const [localSearch, setLocalSearch] = useState(searchQuery || '');
 
@@ -54,6 +67,9 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -129,17 +145,130 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
               Explore Gigs
             </a>
 
+            {/* Dark Mode Toggle */}
+            <button
+              className="nav-link-btn"
+              onClick={toggleDarkMode}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              style={{ padding: '8px' }}
+            >
+              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+
             {currentUser ? (
               <>
                 {/* Wallet Balance Pill */}
                 <div
                   className="wallet-pill"
                   onClick={() => setWalletModalOpen(true)}
-                  title="Click to Top Up Wallet"
+                  title="Wallet, Withdrawals & Ledger"
                 >
                   <Wallet size={16} />
                   <span>₹{(currentUser.walletBalance || 0).toLocaleString('en-IN')}</span>
                   <span className="add-icon">+</span>
+                </div>
+
+                {/* Messages Shortcut */}
+                <button
+                  className="nav-link-btn"
+                  onClick={() => navigate('messages')}
+                  title="Messages & Custom Offers"
+                >
+                  <MessageSquare size={18} />
+                </button>
+
+                {/* Notifications Bell */}
+                <div className="user-menu-wrapper" ref={notifRef}>
+                  <button
+                    className="nav-link-btn"
+                    onClick={() => setNotifOpen(!notifOpen)}
+                    title="Notifications"
+                    style={{ position: 'relative' }}
+                  >
+                    <Bell size={18} />
+                    {unreadCount > 0 && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: 4,
+                          right: 4,
+                          background: '#ef4444',
+                          color: 'white',
+                          fontSize: '0.62rem',
+                          fontWeight: '800',
+                          width: 16,
+                          height: 16,
+                          borderRadius: '50%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        {unreadCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="dropdown-menu notif-dropdown">
+                      <div
+                        style={{
+                          padding: '10px 14px',
+                          borderBottom: '1px solid var(--border-light)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}
+                      >
+                        <strong style={{ fontSize: '0.88rem', color: 'var(--dark)' }}>
+                          Notifications
+                        </strong>
+                        {unreadCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={markAllNotificationsRead}
+                            style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: '700' }}
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                      </div>
+                      <div style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                        {notifications.length > 0 ? (
+                          notifications.map((n) => (
+                            <div
+                              key={n.id}
+                              onClick={() => {
+                                markNotificationRead(n.id);
+                                setNotifOpen(false);
+                                if (n.route) navigate(n.route);
+                              }}
+                              style={{
+                                padding: '10px 14px',
+                                borderBottom: '1px solid var(--border-subtle)',
+                                cursor: 'pointer',
+                                background: n.read ? 'transparent' : 'var(--primary-light)'
+                              }}
+                            >
+                              <div style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--dark)' }}>
+                                {n.title}
+                              </div>
+                              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                {n.message}
+                              </div>
+                              <div style={{ fontSize: '0.7rem', color: 'var(--text-light)', marginTop: '4px' }}>
+                                {n.time}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <div style={{ padding: '20px', textAlign: 'center', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                            You're all caught up!
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Orders Shortcut */}
@@ -272,6 +401,19 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                       >
                         <User size={16} />
                         <span>My Profile</span>
+                      </a>
+
+                      <a
+                        href="#"
+                        className="dropdown-item"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setDropdownOpen(false);
+                          navigate('messages');
+                        }}
+                      >
+                        <MessageSquare size={16} />
+                        <span>Messages & Offers</span>
                       </a>
 
                       <a
