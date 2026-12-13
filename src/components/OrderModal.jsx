@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatPrice } from '../data/mockData';
-import { X, ShieldCheck, CheckCircle2, Clock, RotateCcw, AlertTriangle } from 'lucide-react';
+import { X, ShieldCheck, CheckCircle2, Clock, RotateCcw, Layers } from 'lucide-react';
 
 export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageType, onSuccess }) {
   const { currentUser, createOrder, setWalletModalOpen } = useApp();
   const [loading, setLoading] = useState(false);
-  const [notes, setNotes] = useState('');
+  const [useMilestones, setUseMilestones] = useState(true);
 
   if (!isOpen || !gig || !packageInfo) return null;
 
@@ -15,10 +15,14 @@ export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageT
   const hasEnoughBalance = userBalance >= price;
   const balanceDifference = price - userBalance;
 
+  const ms1 = Math.round(price * 0.3);
+  const ms2 = Math.round(price * 0.4);
+  const ms3 = price - ms1 - ms2;
+
   const handleConfirmOrder = () => {
     setLoading(true);
     setTimeout(() => {
-      const res = createOrder(gig, packageType, packageInfo);
+      const res = createOrder(gig, packageType, packageInfo, { useMilestones });
       setLoading(false);
       if (res.success) {
         onClose();
@@ -55,6 +59,8 @@ export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageT
           <img
             src={gig.img || gig.cover}
             alt={gig.title}
+            loading="lazy"
+            decoding="async"
             style={{ width: '80px', height: '60px', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }}
           />
           <div style={{ flex: 1 }}>
@@ -108,8 +114,8 @@ export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageT
           style={{
             padding: '14px 18px',
             borderRadius: 'var(--radius-md)',
-            background: hasEnoughBalance ? '#f0fdf4' : '#fffbeb',
-            border: `1px solid ${hasEnoughBalance ? '#bbf7d0' : '#fef3c7'}`,
+            background: hasEnoughBalance ? 'var(--primary-light)' : 'var(--accent-gold-light)',
+            border: `1px solid ${hasEnoughBalance ? 'var(--primary-border)' : 'var(--gold-border)'}`,
             marginBottom: '20px',
             display: 'flex',
             alignItems: 'center',
@@ -117,10 +123,10 @@ export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageT
           }}
         >
           <div>
-            <div style={{ fontSize: '0.8rem', color: hasEnoughBalance ? '#166534' : '#92400e', fontWeight: '600' }}>
+            <div style={{ fontSize: '0.8rem', color: hasEnoughBalance ? 'var(--success-text-strong)' : 'var(--gold-text)', fontWeight: '600' }}>
               TRUST+ WALLET BALANCE
             </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: '800', color: hasEnoughBalance ? '#15803d' : '#b45309' }}>
+            <div style={{ fontSize: '1.1rem', fontWeight: '800', color: hasEnoughBalance ? 'var(--success-text)' : 'var(--rating-color)' }}>
               {formatPrice(userBalance)}
             </div>
           </div>
@@ -136,6 +142,50 @@ export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageT
             >
               + Top Up ₹{balanceDifference.toLocaleString('en-IN')}
             </button>
+          )}
+        </div>
+
+        {/* Escrow Payment Schedule Selector */}
+        <div style={{ marginBottom: '20px' }}>
+          <div className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+            <Layers size={15} color="var(--primary)" />
+            <span>Escrow Release Schedule</span>
+          </div>
+
+          <div className="escrow-mode-grid">
+            <button
+              type="button"
+              className={`escrow-mode-card ${!useMilestones ? 'active' : ''}`}
+              onClick={() => setUseMilestones(false)}
+            >
+              <div style={{ fontWeight: '700', fontSize: '0.88rem', color: 'var(--dark)' }}>
+                Single Full Escrow
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                100% released on final delivery
+              </div>
+            </button>
+
+            <button
+              type="button"
+              className={`escrow-mode-card ${useMilestones ? 'active' : ''}`}
+              onClick={() => setUseMilestones(true)}
+            >
+              <div style={{ fontWeight: '700', fontSize: '0.88rem', color: 'var(--dark)' }}>
+                3-Stage Milestones
+              </div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '3px' }}>
+                30% / 40% / 30% incremental payouts
+              </div>
+            </button>
+          </div>
+
+          {useMilestones && (
+            <div className="milestone-preview-strip">
+              <span>1. Concept: <strong>{formatPrice(ms1)}</strong></span>
+              <span>2. Core Build: <strong>{formatPrice(ms2)}</strong></span>
+              <span>3. Handover: <strong>{formatPrice(ms3)}</strong></span>
+            </div>
           )}
         </div>
 

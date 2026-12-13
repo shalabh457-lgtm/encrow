@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { CATEGORIES } from '../data/mockData';
 import GigCard from '../components/GigCard';
-import { PlusCircle, Image, Sparkles, ShieldCheck } from 'lucide-react';
+import { PlusCircle, Image, Sparkles, ShieldCheck, UploadCloud, Trash2, Star } from 'lucide-react';
 
 export default function AddGigPage({ routeParams, navigate }) {
-  const { currentUser, gigs, addGig, updateGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
+  const { currentUser, gigs, addGig, updateGig, addToast, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
 
   const editId = routeParams?.edit || '';
   const editingGig = editId ? gigs.find((g) => g.id === editId) : null;
@@ -17,9 +17,67 @@ export default function AddGigPage({ routeParams, navigate }) {
   const [revisions, setRevisions] = useState(editingGig?.revisions || 'Unlimited');
   const [shortDesc, setShortDesc] = useState(editingGig?.description || '');
   const [fullDesc, setFullDesc] = useState(editingGig?.fullDesc || '');
-  const [imgUrl, setImgUrl] = useState(editingGig?.img || 'https://picsum.photos/seed/newgig/800/400');
+  const initialGallery = editingGig?.gallery?.length
+    ? editingGig.gallery
+    : editingGig?.img
+    ? [editingGig.img]
+    : ['https://picsum.photos/seed/newgig/800/400'];
+  const [gallery, setGallery] = useState(initialGallery);
+  const [urlInput, setUrlInput] = useState('');
+  const [dragOver, setDragOver] = useState(false);
 
   const [loading, setLoading] = useState(false);
+
+  const imgUrl = gallery[0] || 'https://picsum.photos/seed/newgig/800/400';
+
+  const handleFilesSelected = (files) => {
+    const fileList = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
+    if (fileList.length === 0) return;
+
+    const remainingSlots = Math.max(0, 4 - gallery.length);
+    if (remainingSlots === 0) {
+      addToast('Maximum 4 gallery images allowed per gig.', 'warning');
+      return;
+    }
+
+    fileList.slice(0, remainingSlots).forEach((file) => {
+      if (file.size > 1.5 * 1024 * 1024) {
+        addToast(`${file.name} exceeds 1.5MB limit for local preview.`, 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl = ev.target?.result;
+        if (dataUrl) {
+          setGallery((prev) => (prev.length < 4 ? [...prev, dataUrl] : prev));
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleAddUrl = () => {
+    const trimmed = urlInput.trim();
+    if (!trimmed) return;
+    if (gallery.length >= 4) {
+      addToast('Maximum 4 gallery images allowed per gig.', 'warning');
+      return;
+    }
+    setGallery((prev) => [...prev, trimmed]);
+    setUrlInput('');
+  };
+
+  const handleRemoveImage = (idx) => {
+    setGallery((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSetPrimary = (idx) => {
+    setGallery((prev) => {
+      const target = prev[idx];
+      if (!target) return prev;
+      return [target, ...prev.filter((_, i) => i !== idx)];
+    });
+  };
 
   if (!currentUser) {
     return (
@@ -69,6 +127,7 @@ export default function AddGigPage({ routeParams, navigate }) {
         description: shortDesc || title,
         fullDesc: fullDesc || shortDesc || title,
         img: imgUrl,
+        gallery: gallery.length > 0 ? gallery : [imgUrl],
         userImg: `https://i.pravatar.cc/150?u=${currentUser.username}`,
         country: currentUser.country || 'India',
         packages: {
@@ -125,12 +184,12 @@ export default function AddGigPage({ routeParams, navigate }) {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '40px', alignItems: 'start' }}>
+        <div className="add-gig-layout">
           {/* Left Form */}
           <form
             onSubmit={handleSubmit}
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-card)',
               borderRadius: 'var(--radius-lg)',
               padding: '36px',
               border: '1px solid var(--border-light)',
@@ -212,32 +271,111 @@ export default function AddGigPage({ routeParams, navigate }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Cover Image URL</label>
-              <input
-                type="url"
-                required
-                className="form-input"
-                placeholder="https://..."
-                value={imgUrl}
-                onChange={(e) => setImgUrl(e.target.value)}
-              />
-              <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+              <label className="form-label">Gig Portfolio Gallery (Up to 4 Images)</label>
+
+              {/* Drag & Drop Local Upload */}
+              <label
+                className={`upload-dropzone ${dragOver ? 'drag-over' : ''}`}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOver(false);
+                  handleFilesSelected(e.dataTransfer.files);
+                }}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  style={{ display: 'none' }}
+                  onChange={(e) => handleFilesSelected(e.target.files)}
+                />
+                <UploadCloud size={26} color="var(--primary)" />
+                <div style={{ fontWeight: '700', color: 'var(--dark)', fontSize: '0.9rem' }}>
+                  Click to upload or drag & drop images
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                  PNG, JPG, WebP up to 1.5MB ({gallery.length}/4 added)
+                </div>
+              </label>
+
+              {/* Add via Image URL */}
+              <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                <input
+                  type="url"
+                  className="form-input"
+                  placeholder="Or paste an image URL (https://...)"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ whiteSpace: 'nowrap', borderRadius: 'var(--radius-md)' }}
+                  onClick={handleAddUrl}
+                >
+                  + Add URL
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Quick Presets:</span>
                 {[
                   { label: 'Design', url: 'https://picsum.photos/seed/design/800/400' },
                   { label: 'Code', url: 'https://picsum.photos/seed/code/800/400' },
-                  { label: 'Marketing', url: 'https://picsum.photos/seed/marketing/800/400' }
+                  { label: 'Marketing', url: 'https://picsum.photos/seed/marketing/800/400' },
+                  { label: 'AI Studio', url: 'https://picsum.photos/seed/aistudio/800/400' }
                 ].map((preset) => (
                   <button
                     key={preset.label}
                     type="button"
                     style={{ fontSize: '0.75rem', color: 'var(--primary)', textDecoration: 'underline' }}
-                    onClick={() => setImgUrl(preset.url)}
+                    onClick={() => {
+                      if (gallery.length < 4) {
+                        setGallery((prev) => [...prev, preset.url]);
+                      } else {
+                        setGallery((prev) => [preset.url, ...prev.slice(1)]);
+                      }
+                    }}
                   >
-                    {preset.label}
+                    + {preset.label}
                   </button>
                 ))}
               </div>
+
+              {/* Gallery Thumbnail Previews */}
+              {gallery.length > 0 && (
+                <div className="gallery-preview-grid">
+                  {gallery.map((src, idx) => (
+                    <div key={`${src.slice(0, 24)}-${idx}`} className={`gallery-preview-item ${idx === 0 ? 'primary' : ''}`}>
+                      <img src={src} alt={`Gallery ${idx + 1}`} loading="lazy" decoding="async" />
+                      {idx === 0 && <span className="gallery-cover-tag">Cover</span>}
+                      <div className="gallery-item-actions">
+                        {idx !== 0 && (
+                          <button
+                            type="button"
+                            title="Set as Primary Cover"
+                            onClick={() => handleSetPrimary(idx)}
+                          >
+                            <Star size={12} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          title="Remove image"
+                          onClick={() => handleRemoveImage(idx)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="form-group">
@@ -283,7 +421,7 @@ export default function AddGigPage({ routeParams, navigate }) {
               style={{
                 marginTop: '20px',
                 padding: '16px',
-                background: '#ffffff',
+                background: 'var(--bg-card)',
                 borderRadius: 'var(--radius-md)',
                 border: '1px solid var(--border-light)',
                 fontSize: '0.85rem',

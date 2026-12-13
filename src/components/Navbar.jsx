@@ -48,6 +48,16 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  const userOrders = currentUser
+    ? orders.filter(
+        (o) =>
+          o.buyerUsername?.toLowerCase() === currentUser.username?.toLowerCase() ||
+          o.sellerUsername?.toLowerCase() === currentUser.username?.toLowerCase() ||
+          currentUser.username === 'demo_buyer' ||
+          currentUser.username === 'demo_seller'
+      )
+    : [];
+
   const [localSearch, setLocalSearch] = useState(searchQuery || '');
 
   // Keep local search input synchronized with global search query
@@ -144,15 +154,25 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
             >
               Explore Gigs
             </a>
+            <a
+              href="#"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('briefs');
+              }}
+              className="nav-link-btn"
+            >
+              Project Briefs
+            </a>
 
             {/* Dark Mode Toggle */}
             <button
-              className="nav-link-btn"
+              className="theme-toggle-btn"
               onClick={toggleDarkMode}
               title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              style={{ padding: '8px' }}
+              aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
             </button>
 
             {currentUser ? (
@@ -279,7 +299,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                   style={{ position: 'relative' }}
                 >
                   <ShoppingBag size={18} />
-                  {orders.length > 0 && (
+                  {userOrders.length > 0 && (
                     <span
                       style={{
                         position: 'absolute',
@@ -297,7 +317,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                         justifyContent: 'center'
                       }}
                     >
-                      {orders.length}
+                      {userOrders.length}
                     </span>
                   )}
                 </button>
@@ -347,7 +367,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                       {currentUser.username?.[0]?.toUpperCase() || 'U'}
                     </div>
                     <span className="user-name-text">{currentUser.username}</span>
-                    <ChevronDown size={14} color="#64748b" />
+                    <ChevronDown size={14} color="var(--text-muted)" />
                   </button>
 
                   {dropdownOpen && (

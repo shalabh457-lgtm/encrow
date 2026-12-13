@@ -12,7 +12,9 @@ import {
   RotateCcw,
   Star,
   X,
-  FileCheck2
+  FileCheck2,
+  Layers,
+  Check
 } from 'lucide-react';
 
 export default function OrdersPage({ navigate }) {
@@ -23,6 +25,9 @@ export default function OrdersPage({ navigate }) {
     requestRevision,
     raiseDispute,
     resolveDispute,
+    submitMilestone,
+    requestMilestoneRevision,
+    approveMilestone,
     completeOrder,
     addReview,
     startOrGetConversation,
@@ -33,7 +38,7 @@ export default function OrdersPage({ navigate }) {
 
   const [filterTab, setFilterTab] = useState('all');
 
-  // Action modal state: { type: 'deliver' | 'revision' | 'dispute' | 'review', order }
+  // Action modal state: { type: 'deliver' | 'revision' | 'dispute' | 'review' | 'deliver-milestone' | 'revision-milestone', order, milestone }
   const [activeModal, setActiveModal] = useState(null);
   const [deliverUrl, setDeliverUrl] = useState('');
   const [deliverNote, setDeliverNote] = useState('');
@@ -73,8 +78,8 @@ export default function OrdersPage({ navigate }) {
 
   const userOrders = orders.filter(
     (o) =>
-      o.buyerUsername === currentUser.username ||
-      o.sellerUsername === currentUser.username ||
+      o.buyerUsername?.toLowerCase() === currentUser.username?.toLowerCase() ||
+      o.sellerUsername?.toLowerCase() === currentUser.username?.toLowerCase() ||
       currentUser.username === 'demo_buyer' ||
       currentUser.username === 'demo_seller'
   );
@@ -93,8 +98,8 @@ export default function OrdersPage({ navigate }) {
     return true;
   });
 
-  const openModal = (type, order) => {
-    setActiveModal({ type, order });
+  const openModal = (type, order, milestone = null) => {
+    setActiveModal({ type, order, milestone });
     setDeliverUrl('');
     setDeliverNote('');
     setReasonText('');
@@ -107,12 +112,16 @@ export default function OrdersPage({ navigate }) {
   const handleModalSubmit = (e) => {
     e.preventDefault();
     if (!activeModal) return;
-    const { type, order } = activeModal;
+    const { type, order, milestone } = activeModal;
 
     if (type === 'deliver') {
       deliverOrder(order.id, deliverUrl, deliverNote);
+    } else if (type === 'deliver-milestone' && milestone) {
+      submitMilestone(order.id, milestone.id, deliverUrl, deliverNote);
     } else if (type === 'revision') {
       requestRevision(order.id, reasonText);
+    } else if (type === 'revision-milestone' && milestone) {
+      requestMilestoneRevision(order.id, milestone.id, reasonText);
     } else if (type === 'dispute') {
       raiseDispute(order.id, reasonText);
     } else if (type === 'review') {
@@ -224,6 +233,8 @@ export default function OrdersPage({ navigate }) {
                         src={order.gigCover || 'https://picsum.photos/seed/order/800/400'}
                         alt={order.gigTitle}
                         className="order-cover-thumb"
+                        loading="lazy"
+                        decoding="async"
                       />
 
                       <div className="order-info">
@@ -267,7 +278,7 @@ export default function OrdersPage({ navigate }) {
                             ? 'var(--primary)'
                             : isDisputed || isRefunded
                               ? 'var(--danger)'
-                              : '#b45309'
+                              : 'var(--rating-color)'
                         }}
                       >
                         <ShieldCheck size={16} />
@@ -283,6 +294,155 @@ export default function OrdersPage({ navigate }) {
                       </div>
                     </div>
                   </div>
+
+                  {/* Visual Escrow Progress Timeline */}
+                  {(() => {
+                    const timelineSteps = [
+                      'Order Placed',
+                      'Escrow Locked',
+                      order.milestones ? 'Milestones Active' : 'Work in Progress',
+                      'Delivered',
+                      isRefunded ? 'Refunded' : isDisputed ? 'Disputed' : 'Released'
+                    ];
+                    let activeStep = 2;
+                    if (isCompleted || isRefunded) activeStep = 4;
+                    else if (isDisputed) activeStep = 4;
+                    else if (isDelivered || order.milestones?.some((m) => m.status === 'submitted')) activeStep = 3;
+
+                    return (
+                      <div className="escrow-timeline">
+                        {timelineSteps.map((label, idx) => {
+                          const isDone = idx < activeStep || (idx === 4 && isCompleted);
+                          const isCurrent = idx === activeStep && !isCompleted;
+                          const isAlert = idx === 4 && (isDisputed || isRefunded);
+                          return (
+                            <div
+                              key={label}
+                              className={`timeline-step ${isDone ? 'done' : ''} ${isCurrent ? 'active' : ''} ${isAlert ? 'alert' : ''}`}
+                            >
+                              <div className="timeline-dot">
+                                {isDone ? <Check size={11} /> : <span>{idx + 1}</span>}
+                              </div>
+                              <span className="timeline-label">{label}</span>
+                              {idx < timelineSteps.length - 1 && <div className="timeline-line" />}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Interactive Milestone Escrow Breakdown */}
+                  {order.milestones && order.milestones.length > 0 && (() => {
+                    const releasedAmt = order.releasedAmount || 0;
+                    const progressPct = Math.min(100, Math.round((releasedAmt / order.price) * 100));
+                    return (
+                      <div className="milestone-panel">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', fontSize: '0.88rem', color: 'var(--dark)' }}>
+                            <Layers size={16} color="var(--primary)" />
+                            <span>Milestone Escrow Schedule</span>
+                          </div>
+                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: '600' }}>
+                            Released: <strong style={{ color: 'var(--primary)' }}>{formatPrice(releasedAmt)}</strong> / {formatPrice(order.price)} ({progressPct}%)
+                          </div>
+                        </div>
+
+                        <div className="milestone-progress-track">
+                          <div className="milestone-progress-fill" style={{ width: `${progressPct}%` }} />
+                        </div>
+
+                        <div className="milestone-list">
+                          {order.milestones.map((ms) => {
+                            const msReleased = ms.status === 'released';
+                            const msSubmitted = ms.status === 'submitted';
+                            return (
+                              <div key={ms.id} className={`milestone-row ${ms.status}`}>
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                    <span style={{ fontWeight: '700', fontSize: '0.86rem', color: 'var(--dark)' }}>
+                                      {ms.title}
+                                    </span>
+                                    <span className="badge badge-primary" style={{ fontSize: '0.68rem', padding: '2px 8px' }}>
+                                      {ms.percent}% • {formatPrice(ms.amount)}
+                                    </span>
+                                    <span
+                                      className={`badge ${
+                                        msReleased ? 'badge-primary' : msSubmitted ? 'badge-blue' : 'badge-gold'
+                                      }`}
+                                      style={{ fontSize: '0.68rem', padding: '2px 8px' }}
+                                    >
+                                      {msReleased ? 'Released' : msSubmitted ? 'Submitted' : 'Locked in Escrow'}
+                                    </span>
+                                  </div>
+
+                                  {ms.deliveryNote && (
+                                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+                                      Deliverable: {ms.deliveryNote}{' '}
+                                      {ms.deliveryUrl && (
+                                        <a
+                                          href={ms.deliveryUrl}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          style={{ color: 'var(--primary)', fontWeight: '600', textDecoration: 'underline', marginLeft: '6px' }}
+                                        >
+                                          Inspect Link ↗
+                                        </a>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {ms.revisionNote && !msReleased && !msSubmitted && (
+                                    <div style={{ fontSize: '0.76rem', color: 'var(--gold-text)', marginTop: '4px' }}>
+                                      Revision requested: {ms.revisionNote}
+                                    </div>
+                                  )}
+                                </div>
+
+                                {!isClosed && !isDisputed && !msReleased && (
+                                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                                    {isSellerForOrder && !msSubmitted && (
+                                      <button
+                                        type="button"
+                                        className="btn-primary"
+                                        style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+                                        onClick={() => openModal('deliver-milestone', order, ms)}
+                                      >
+                                        <Send size={12} />
+                                        <span>Submit Milestone</span>
+                                      </button>
+                                    )}
+                                    {isBuyerForOrder && msSubmitted && (
+                                      <button
+                                        type="button"
+                                        className="btn-outline"
+                                        style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                                        onClick={() => openModal('revision-milestone', order, ms)}
+                                      >
+                                        <RotateCcw size={12} />
+                                        <span>Revise</span>
+                                      </button>
+                                    )}
+                                    {isBuyerForOrder && (
+                                      <button
+                                        type="button"
+                                        className="btn-primary"
+                                        style={{ padding: '5px 12px', fontSize: '0.76rem' }}
+                                        onClick={() => approveMilestone(order.id, ms.id)}
+                                      >
+                                        <CheckCircle size={12} />
+                                        <span>Release {formatPrice(ms.amount)}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   {/* Delivery / Revision / Dispute info banners */}
                   {order.delivery && (
@@ -325,7 +485,7 @@ export default function OrdersPage({ navigate }) {
                     <div
                       style={{
                         background: 'var(--accent-gold-light)',
-                        color: '#92400e',
+                        color: 'var(--gold-text)',
                         borderRadius: 'var(--radius-md)',
                         padding: '10px 14px',
                         fontSize: '0.84rem'
@@ -339,7 +499,7 @@ export default function OrdersPage({ navigate }) {
                     <div
                       style={{
                         background: 'var(--danger-light)',
-                        color: '#991b1b',
+                        color: 'var(--danger-text)',
                         borderRadius: 'var(--radius-md)',
                         padding: '12px 16px',
                         fontSize: '0.85rem',
@@ -356,7 +516,7 @@ export default function OrdersPage({ navigate }) {
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button
                           className="btn-outline"
-                          style={{ padding: '6px 12px', fontSize: '0.78rem', background: '#fff' }}
+                          style={{ padding: '6px 12px', fontSize: '0.78rem', background: 'var(--bg-card)' }}
                           onClick={() => resolveDispute(order.id, 'refund')}
                         >
                           Resolve: Refund Buyer
@@ -396,8 +556,8 @@ export default function OrdersPage({ navigate }) {
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                       {!isClosed && !isDisputed && (
                         <>
-                          {/* Seller-only: Submit or Resubmit Delivery */}
-                          {isSellerForOrder && !isDelivered && (
+                          {/* Seller-only: Submit or Resubmit Delivery (for non-milestone orders) */}
+                          {isSellerForOrder && !isDelivered && !order.milestones && (
                             <button
                               className="btn-primary"
                               style={{ padding: '7px 14px', fontSize: '0.82rem' }}
@@ -495,7 +655,9 @@ export default function OrdersPage({ navigate }) {
             <div className="modal-header">
               <h2 className="modal-title">
                 {activeModal.type === 'deliver' && 'Submit Order Deliverables'}
+                {activeModal.type === 'deliver-milestone' && `Submit ${activeModal.milestone?.title || 'Milestone'}`}
                 {activeModal.type === 'revision' && 'Request Revision'}
+                {activeModal.type === 'revision-milestone' && `Revision for ${activeModal.milestone?.title || 'Milestone'}`}
                 {activeModal.type === 'dispute' && 'Open Escrow Dispute'}
                 {activeModal.type === 'review' && 'Rate & Review Your Order'}
               </h2>
@@ -505,7 +667,7 @@ export default function OrdersPage({ navigate }) {
             </div>
 
             <form onSubmit={handleModalSubmit}>
-              {activeModal.type === 'deliver' && (
+              {(activeModal.type === 'deliver' || activeModal.type === 'deliver-milestone') && (
                 <>
                   <div className="form-group">
                     <label className="form-label">Deliverable Link (Figma, GitHub, Drive, ZIP)</label>
@@ -531,21 +693,21 @@ export default function OrdersPage({ navigate }) {
                 </>
               )}
 
-              {(activeModal.type === 'revision' || activeModal.type === 'dispute') && (
+              {(activeModal.type === 'revision' || activeModal.type === 'revision-milestone' || activeModal.type === 'dispute') && (
                 <div className="form-group">
                   <label className="form-label">
-                    {activeModal.type === 'revision'
-                      ? 'What changes would you like?'
-                      : 'Describe the issue for Trust+ Dispute Resolution'}
+                    {activeModal.type === 'dispute'
+                      ? 'Describe the issue for Trust+ Dispute Resolution'
+                      : 'What changes would you like?'}
                   </label>
                   <textarea
                     rows={4}
                     required
                     className="form-textarea"
                     placeholder={
-                      activeModal.type === 'revision'
-                        ? 'Please adjust the hero font size and export SVG icons...'
-                        : 'Explain why you are freezing escrow funds...'
+                      activeModal.type === 'dispute'
+                        ? 'Explain why you are freezing escrow funds...'
+                        : 'Please adjust the hero font size and export SVG icons...'
                     }
                     value={reasonText}
                     onChange={(e) => setReasonText(e.target.value)}
@@ -590,7 +752,8 @@ export default function OrdersPage({ navigate }) {
 
               <button type="submit" className="btn-submit">
                 {activeModal.type === 'deliver' && 'Submit Delivery'}
-                {activeModal.type === 'revision' && 'Send Revision Request'}
+                {activeModal.type === 'deliver-milestone' && 'Submit Milestone Deliverable'}
+                {(activeModal.type === 'revision' || activeModal.type === 'revision-milestone') && 'Send Revision Request'}
                 {activeModal.type === 'dispute' && 'Freeze Escrow & Open Dispute'}
                 {activeModal.type === 'review' && 'Publish Verified Review'}
               </button>

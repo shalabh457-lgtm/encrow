@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useApp } from '../context/AppContext';
 import { formatPrice } from '../data/mockData';
-import CompareModal from '../components/CompareModal';
-import OrderModal from '../components/OrderModal';
+
+const CompareModal = lazy(() => import('../components/CompareModal'));
+const OrderModal = lazy(() => import('../components/OrderModal'));
 import {
   Star,
   Clock,
@@ -10,13 +11,15 @@ import {
   Check,
   ShieldCheck,
   ChevronRight,
+  ChevronLeft,
   User,
   Heart,
   Share2,
   MessageSquare,
   Award,
   Globe,
-  ChevronDown
+  ChevronDown,
+  Images
 } from 'lucide-react';
 
 export default function GigDetailPage({ routeParams, navigate }) {
@@ -40,6 +43,11 @@ export default function GigDetailPage({ routeParams, navigate }) {
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+
+  useEffect(() => {
+    setActiveImgIdx(0);
+  }, [gig?.id]);
 
   if (!gig) {
     return (
@@ -196,6 +204,8 @@ export default function GigDetailPage({ routeParams, navigate }) {
                   <img
                     src={gig.userImg || `https://i.pravatar.cc/150?u=${gig.username}`}
                     alt={gig.username}
+                    loading="lazy"
+                    decoding="async"
                     style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }}
                   />
                   <div>
@@ -208,7 +218,7 @@ export default function GigDetailPage({ routeParams, navigate }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: '700', color: '#b45309' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.95rem', fontWeight: '700', color: 'var(--rating-color)' }}>
                   <Star size={16} fill="#f59e0b" color="#f59e0b" />
                   <span>{rating}</span>
                   <span style={{ color: 'var(--text-muted)', fontWeight: '400', fontSize: '0.85rem' }}>
@@ -223,12 +233,77 @@ export default function GigDetailPage({ routeParams, navigate }) {
               </div>
             </div>
 
-            {/* Main Showcase Image */}
-            <img
-              src={gig.img || gig.cover}
-              alt={gig.title}
-              className="gig-main-cover"
-            />
+            {/* Multi-Image Gallery Showcase */}
+            {(() => {
+              const galleryImages =
+                gig.gallery && gig.gallery.length > 0
+                  ? gig.gallery
+                  : [gig.img || gig.cover].filter(Boolean);
+              const safeIdx = Math.min(activeImgIdx, Math.max(0, galleryImages.length - 1));
+              const hasMultiple = galleryImages.length > 1;
+
+              return (
+                <div className="gig-gallery-wrapper">
+                  <div className="gig-gallery-main">
+                    <img
+                      src={galleryImages[safeIdx]}
+                      alt={`${gig.title} preview ${safeIdx + 1}`}
+                      className="gig-main-cover"
+                      decoding="async"
+                    />
+                    {hasMultiple && (
+                      <>
+                        <button
+                          type="button"
+                          className="gig-gallery-nav-btn prev"
+                          onClick={() =>
+                            setActiveImgIdx((prev) =>
+                              prev === 0 ? galleryImages.length - 1 : prev - 1
+                            )
+                          }
+                          aria-label="Previous image"
+                        >
+                          <ChevronLeft size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          className="gig-gallery-nav-btn next"
+                          onClick={() =>
+                            setActiveImgIdx((prev) =>
+                              prev === galleryImages.length - 1 ? 0 : prev + 1
+                            )
+                          }
+                          aria-label="Next image"
+                        >
+                          <ChevronRight size={20} />
+                        </button>
+                        <div className="gig-gallery-counter">
+                          <Images size={13} />
+                          <span>
+                            {safeIdx + 1} / {galleryImages.length}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  {hasMultiple && (
+                    <div className="gig-gallery-thumbs">
+                      {galleryImages.map((src, idx) => (
+                        <button
+                          key={`${src.slice(0, 24)}-${idx}`}
+                          type="button"
+                          className={`gig-gallery-thumb ${idx === safeIdx ? 'active' : ''}`}
+                          onClick={() => setActiveImgIdx(idx)}
+                        >
+                          <img src={src} alt={`Thumbnail ${idx + 1}`} loading="lazy" decoding="async" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* About This Gig */}
             <div className="gig-detail-section">
@@ -258,6 +333,8 @@ export default function GigDetailPage({ routeParams, navigate }) {
                   src={gig.userImg || `https://i.pravatar.cc/150?u=${gig.username}`}
                   alt={gig.username}
                   className="seller-avatar-large"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -520,21 +597,27 @@ export default function GigDetailPage({ routeParams, navigate }) {
       </div>
 
       {/* Modals */}
-      <CompareModal
-        isOpen={compareModalOpen}
-        onClose={() => setCompareModalOpen(false)}
-        gig={gig}
-        onSelectPackage={(pkgKey) => setActivePackageKey(pkgKey)}
-      />
+      <Suspense fallback={null}>
+        {compareModalOpen && (
+          <CompareModal
+            isOpen={compareModalOpen}
+            onClose={() => setCompareModalOpen(false)}
+            gig={gig}
+            onSelectPackage={(pkgKey) => setActivePackageKey(pkgKey)}
+          />
+        )}
 
-      <OrderModal
-        isOpen={orderModalOpen}
-        onClose={() => setOrderModalOpen(false)}
-        gig={gig}
-        packageType={activePackage.name}
-        packageInfo={activePackage}
-        onSuccess={() => navigate('orders')}
-      />
+        {orderModalOpen && (
+          <OrderModal
+            isOpen={orderModalOpen}
+            onClose={() => setOrderModalOpen(false)}
+            gig={gig}
+            packageType={activePackage.name}
+            packageInfo={activePackage}
+            onSuccess={() => navigate('orders')}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

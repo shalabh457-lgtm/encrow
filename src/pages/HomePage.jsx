@@ -6,14 +6,33 @@ import {
   Search,
   ShieldCheck,
   Zap,
-  CheckCircle,
   Headphones,
   ArrowRight,
   Sparkles,
   Lock,
   Layers,
-  Award
+  Award,
+  Palette,
+  TrendingUp,
+  PenTool,
+  Video,
+  Music,
+  Code2,
+  Briefcase,
+  Bot
 } from 'lucide-react';
+
+const CATEGORY_VISUALS = {
+  'Graphics & Design': { icon: Palette, tone: '' },
+  'Digital Marketing': { icon: TrendingUp, tone: 'tone-blue' },
+  'Writing & Translation': { icon: PenTool, tone: 'tone-purple' },
+  'Video & Animation': { icon: Video, tone: 'tone-pink' },
+  'Music & Audio': { icon: Music, tone: 'tone-cyan' },
+  'Programming & Tech': { icon: Code2, tone: '' },
+  'Business': { icon: Briefcase, tone: 'tone-gold' },
+  'Lifestyle': { icon: Sparkles, tone: 'tone-pink' },
+  'AI Services': { icon: Bot, tone: 'tone-cyan' }
+};
 
 export default function HomePage({ navigate }) {
   const { gigs, setSearchQuery, setActiveCategory } = useApp();
@@ -56,6 +75,7 @@ export default function HomePage({ navigate }) {
             src={HERO_IMAGES[currentHeroIdx]}
             alt="Hero Background"
             className="hero-bg-img"
+            decoding="async"
           />
           <div className="hero-overlay-gradient" />
         </div>
@@ -177,66 +197,34 @@ export default function HomePage({ navigate }) {
             </button>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-              gap: '16px'
-            }}
-          >
-            {CATEGORIES.map((cat, idx) => (
-              <div
-                key={cat}
-                onClick={() => {
-                  setActiveCategory(cat);
-                  navigate('gigs', { cat });
-                }}
-                style={{
-                  background: '#ffffff',
-                  borderRadius: 'var(--radius-md)',
-                  padding: '24px 20px',
-                  border: '1px solid var(--border-light)',
-                  cursor: 'pointer',
-                  transition: 'all var(--transition-fast)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-4px)';
-                  e.currentTarget.style.borderColor = 'var(--primary)';
-                  e.currentTarget.style.boxShadow = 'var(--shadow-md)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.borderColor = 'var(--border-light)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}
-              >
+          <div className="category-grid">
+            {CATEGORIES.map((cat) => {
+              const visual = CATEGORY_VISUALS[cat] || { icon: Layers, tone: '' };
+              const IconComponent = visual.icon;
+              return (
                 <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--primary-light)',
-                    color: 'var(--primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
+                  key={cat}
+                  className="category-card"
+                  onClick={() => {
+                    setActiveCategory(cat);
+                    navigate('gigs', { cat });
                   }}
                 >
-                  <Layers size={22} />
+                  <div className="category-card-top">
+                    <div className={`category-card-icon ${visual.tone}`}>
+                      <IconComponent size={22} />
+                    </div>
+                    <ArrowRight size={16} className="category-card-arrow" />
+                  </div>
+                  <div>
+                    <h4 className="category-card-title">{cat}</h4>
+                    <p className="category-card-count">
+                      {gigs.filter((g) => g.cat === cat).length}+ services available
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h4 style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--dark)' }}>
-                    {cat}
-                  </h4>
-                  <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    {gigs.filter((g) => g.cat === cat).length}+ services available
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -296,15 +284,7 @@ export default function HomePage({ navigate }) {
       </section>
 
       {/* How Escrow Works Visual Showcase */}
-      <section
-        style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-          color: '#ffffff',
-          padding: '80px 0',
-          position: 'relative',
-          overflow: 'hidden'
-        }}
-      >
+      <section className="escrow-showcase-section">
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           <div style={{ textAlign: 'center', maxWidth: '640px', margin: '0 auto 56px' }}>
             <span
@@ -312,7 +292,8 @@ export default function HomePage({ navigate }) {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                background: 'rgba(16, 185, 129, 0.2)',
+                background: 'rgba(16, 185, 129, 0.16)',
+                border: '1px solid rgba(16, 185, 129, 0.32)',
                 color: '#6ee7b7',
                 padding: '6px 14px',
                 borderRadius: 'var(--radius-full)',
@@ -361,31 +342,12 @@ export default function HomePage({ navigate }) {
                 desc: 'Only when you are 100% satisfied, you release the funds to the seller. True peace of mind.'
               }
             ].map((item) => (
-              <div
-                key={item.step}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: '28px',
-                  backdropFilter: 'blur(8px)'
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: '2rem',
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: '800',
-                    color: 'var(--primary)',
-                    marginBottom: '12px'
-                  }}
-                >
-                  {item.step}
-                </div>
+              <div key={item.step} className="escrow-step-card">
+                <div className="escrow-step-num">{item.step}</div>
                 <h4 style={{ fontSize: '1.15rem', fontWeight: '700', marginBottom: '8px' }}>
                   {item.title}
                 </h4>
-                <p style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
+                <p style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.55 }}>
                   {item.desc}
                 </p>
               </div>
@@ -397,20 +359,7 @@ export default function HomePage({ navigate }) {
       {/* Call to Action Banner */}
       <section style={{ padding: '80px 0', background: 'var(--bg-main)' }}>
         <div className="container">
-          <div
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              borderRadius: 'var(--radius-xl)',
-              padding: '60px 48px',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '32px',
-              boxShadow: '0 20px 40px rgba(16, 185, 129, 0.25)'
-            }}
-          >
+          <div className="cta-banner-card">
             <div style={{ maxWidth: '560px' }}>
               <span
                 style={{
@@ -437,14 +386,7 @@ export default function HomePage({ navigate }) {
 
             <div>
               <button
-                className="btn-primary"
-                style={{
-                  background: '#ffffff',
-                  color: '#059669',
-                  padding: '16px 36px',
-                  fontSize: '1.05rem',
-                  fontWeight: '800'
-                }}
+                className="btn-cta-white"
                 onClick={() => navigate('add-gig')}
               >
                 <span>Publish a Gig Today</span>

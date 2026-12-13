@@ -141,6 +141,91 @@ const DEFAULT_NOTIFICATIONS = [
   }
 ];
 
+const DEFAULT_BRIEFS = [
+  {
+    id: 'BRIEF-401',
+    buyerUsername: 'demo_buyer',
+    title: 'Fintech SaaS Landing Page & Interactive Dashboard UI',
+    cat: 'Graphics & Design',
+    budget: 15000,
+    deliveryTime: '7 days',
+    description:
+      'Looking for an experienced UI/UX designer to craft a modern dark + light landing page and 4 core dashboard views in Figma with reusable components.',
+    status: 'Open',
+    createdAt: '2026-12-10',
+    proposals: [
+      {
+        id: 'prop-101',
+        sellerUsername: 'webdesigner_pro',
+        price: 14000,
+        deliveryTime: '6 days',
+        useMilestones: true,
+        message:
+          'I have designed 20+ fintech dashboards. Happy to split this into 3 Trust+ escrow milestones: Wireframes (30%), Visual UI (40%), and Figma Design System (30%).',
+        status: 'pending',
+        createdAt: '2026-12-11'
+      }
+    ]
+  },
+  {
+    id: 'BRIEF-402',
+    buyerUsername: 'startup_founder',
+    title: 'AI Customer Support Chatbot Integration for React App',
+    cat: 'AI Services',
+    budget: 22000,
+    deliveryTime: '10 days',
+    description:
+      'Need a full-stack developer to integrate an LLM-powered support widget with RAG knowledge base, fallback handoff, and clean analytics.',
+    status: 'Open',
+    createdAt: '2026-12-12',
+    proposals: []
+  }
+];
+
+function buildMilestones(totalPrice) {
+  const m1 = Math.round(totalPrice * 0.3);
+  const m2 = Math.round(totalPrice * 0.4);
+  const m3 = totalPrice - m1 - m2;
+  return [
+    {
+      id: 'ms-1',
+      title: 'Milestone 1: Discovery & Concept',
+      percent: 30,
+      amount: m1,
+      status: 'pending',
+      deliveryUrl: '',
+      deliveryNote: '',
+      revisionNote: '',
+      submittedAt: '',
+      releasedAt: ''
+    },
+    {
+      id: 'ms-2',
+      title: 'Milestone 2: Core Build & Draft',
+      percent: 40,
+      amount: m2,
+      status: 'pending',
+      deliveryUrl: '',
+      deliveryNote: '',
+      revisionNote: '',
+      submittedAt: '',
+      releasedAt: ''
+    },
+    {
+      id: 'ms-3',
+      title: 'Milestone 3: Final Delivery & Handover',
+      percent: 30,
+      amount: m3,
+      status: 'pending',
+      deliveryUrl: '',
+      deliveryNote: '',
+      revisionNote: '',
+      submittedAt: '',
+      releasedAt: ''
+    }
+  ];
+}
+
 export function AppProvider({ children }) {
   // Current user state
   const [currentUser, setCurrentUser] = useState(() => {
@@ -190,6 +275,11 @@ export function AppProvider({ children }) {
     getStorage('notifications', DEFAULT_NOTIFICATIONS)
   );
 
+  // Project Briefs (Buyer Job Requests)
+  const [projectBriefs, setProjectBriefs] = useState(() =>
+    getStorage('projectBriefs', DEFAULT_BRIEFS)
+  );
+
   // Dark Mode
   const [darkMode, setDarkMode] = useState(() => getStorage('darkMode', false));
 
@@ -215,6 +305,7 @@ export function AppProvider({ children }) {
   useEffect(() => { setStorage('conversations', conversations); }, [conversations]);
   useEffect(() => { setStorage('transactions', transactions); }, [transactions]);
   useEffect(() => { setStorage('notifications', notifications); }, [notifications]);
+  useEffect(() => { setStorage('projectBriefs', projectBriefs); }, [projectBriefs]);
 
   useEffect(() => {
     setStorage('darkMode', darkMode);
@@ -434,7 +525,7 @@ export function AppProvider({ children }) {
   };
 
   // Escrow Orders
-  const createOrder = (gig, packageType = 'Basic', packageInfo = null) => {
+  const createOrder = (gig, packageType = 'Basic', packageInfo = null, options = {}) => {
     if (!currentUser) {
       setAuthMode('login');
       setAuthModalOpen(true);
@@ -443,6 +534,7 @@ export function AppProvider({ children }) {
     }
 
     const price = packageInfo?.price || gig.price;
+    const useMilestones = !!options.useMilestones;
 
     if ((currentUser.walletBalance || 0) < price) {
       addToast(
@@ -465,6 +557,8 @@ export function AppProvider({ children }) {
       buyerUsername: currentUser.username,
       packageType: packageType,
       price: price,
+      releasedAmount: 0,
+      milestones: useMilestones ? buildMilestones(price) : null,
       status: 'Escrow Funded - In Progress',
       orderedAt: new Date().toISOString().split('T')[0],
       deliveryDue: packageInfo?.delivery || '3 days',
@@ -485,11 +579,11 @@ export function AppProvider({ children }) {
     });
     pushNotification(
       `Order ${orderId} Funded`,
-      `₹${price.toLocaleString('en-IN')} locked in Trust+ Escrow for ${gig.username}.`,
+      `₹${price.toLocaleString('en-IN')} locked in ${useMilestones ? '3-stage Milestone Escrow' : 'Trust+ Escrow'} for ${gig.username}.`,
       'orders'
     );
     addToast(
-      `🎉 Order placed! ₹${price.toLocaleString('en-IN')} locked safely in Trust+ Escrow.`,
+      `🎉 Order placed! ₹${price.toLocaleString('en-IN')} locked safely in ${useMilestones ? 'Milestone Escrow' : 'Trust+ Escrow'}.`,
       'success'
     );
     return { success: true, order: newOrder };
@@ -567,15 +661,19 @@ export function AppProvider({ children }) {
     const target = orders.find((o) => o.id === orderId);
     if (!target) return;
 
+    const remainingLocked = Math.max(0, target.price - (target.releasedAmount || 0));
+
     if (outcome === 'refund') {
-      adjustUserBalance(target.buyerUsername, target.price);
-      recordTransaction({
-        username: target.buyerUsername,
-        type: 'Escrow Refund',
-        amount: target.price,
-        direction: 'credit',
-        description: `Dispute resolved: full refund for ${orderId}`
-      });
+      if (remainingLocked > 0) {
+        adjustUserBalance(target.buyerUsername, remainingLocked);
+        recordTransaction({
+          username: target.buyerUsername,
+          type: 'Escrow Refund',
+          amount: remainingLocked,
+          direction: 'credit',
+          description: `Dispute resolved: refund for ${orderId}`
+        });
+      }
       setOrders((prev) =>
         prev.map((o) =>
           o.id === orderId
@@ -590,31 +688,142 @@ export function AppProvider({ children }) {
       );
       pushNotification(
         `Dispute Resolved (${orderId})`,
-        `₹${target.price.toLocaleString('en-IN')} refunded to buyer's Trust+ Wallet.`,
+        `₹${remainingLocked.toLocaleString('en-IN')} refunded to buyer's Trust+ Wallet.`,
         'orders'
       );
-      addToast(`Dispute resolved: ₹${target.price.toLocaleString('en-IN')} refunded to buyer.`);
+      addToast(`Dispute resolved: ₹${remainingLocked.toLocaleString('en-IN')} refunded to buyer.`);
     } else {
       completeOrder(orderId);
     }
+  };
+
+  const submitMilestone = (orderId, milestoneId, deliverableUrl, note) => {
+    const today = new Date().toISOString().split('T')[0];
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== orderId || !o.milestones) return o;
+        return {
+          ...o,
+          status: 'Delivered - Awaiting Approval',
+          milestones: o.milestones.map((m) =>
+            m.id === milestoneId
+              ? {
+                  ...m,
+                  status: 'submitted',
+                  deliveryUrl: deliverableUrl || 'https://drive.google.com/file/d/milestone-preview',
+                  deliveryNote: note || 'Milestone deliverable ready for inspection.',
+                  revisionNote: '',
+                  submittedAt: today
+                }
+              : m
+          )
+        };
+      })
+    );
+    pushNotification(
+      `Milestone Submitted (${orderId})`,
+      'Inspect the milestone deliverable and release its escrow payout.',
+      'orders'
+    );
+    addToast(`Milestone submitted for ${orderId}! Awaiting buyer approval. 📦`);
+  };
+
+  const requestMilestoneRevision = (orderId, milestoneId, reason) => {
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== orderId || !o.milestones) return o;
+        return {
+          ...o,
+          status: 'Revision Requested',
+          milestones: o.milestones.map((m) =>
+            m.id === milestoneId
+              ? {
+                  ...m,
+                  status: 'pending',
+                  revisionNote: reason || 'Please refine this milestone deliverable.'
+                }
+              : m
+          )
+        };
+      })
+    );
+    pushNotification(
+      `Milestone Revision Requested (${orderId})`,
+      reason || 'Buyer requested updates on the submitted milestone.',
+      'orders'
+    );
+    addToast(`Milestone revision requested on ${orderId}. Funds stay locked in escrow.`, 'info');
+  };
+
+  const approveMilestone = (orderId, milestoneId) => {
+    const target = orders.find((o) => o.id === orderId);
+    const ms = target?.milestones?.find((m) => m.id === milestoneId);
+    if (!target || !ms || ms.status === 'released') return;
+
+    const platformFee = Math.round(ms.amount * 0.05);
+    const sellerPayout = ms.amount - platformFee;
+    const today = new Date().toISOString().split('T')[0];
+
+    adjustUserBalance(target.sellerUsername, sellerPayout);
+    recordTransaction({
+      username: target.sellerUsername,
+      type: 'Milestone Payout',
+      amount: sellerPayout,
+      direction: 'credit',
+      description: `${ms.title} released for ${orderId} (5% fee: ₹${platformFee.toLocaleString('en-IN')})`
+    });
+
+    const updatedMilestones = target.milestones.map((m) =>
+      m.id === milestoneId ? { ...m, status: 'released', releasedAt: today } : m
+    );
+    const allReleased = updatedMilestones.every((m) => m.status === 'released');
+    const newReleasedAmount = (target.releasedAmount || 0) + ms.amount;
+
+    setOrders((prev) =>
+      prev.map((o) => {
+        if (o.id !== orderId) return o;
+        return {
+          ...o,
+          milestones: updatedMilestones,
+          releasedAmount: newReleasedAmount,
+          status: allReleased ? 'Completed' : 'Escrow Funded - In Progress',
+          escrowLocked: !allReleased,
+          completedAt: allReleased ? today : o.completedAt
+        };
+      })
+    );
+
+    pushNotification(
+      `Milestone Released (${orderId})`,
+      `₹${sellerPayout.toLocaleString('en-IN')} released for ${ms.title}.`,
+      'orders'
+    );
+    addToast(
+      allReleased
+        ? `All milestones released! Order ${orderId} is now complete. 🤝`
+        : `Released ₹${sellerPayout.toLocaleString('en-IN')} for ${ms.title}!`
+    );
   };
 
   const completeOrder = (orderId) => {
     const target = orders.find((o) => o.id === orderId);
     if (!target) return;
 
-    const platformFee = Math.round(target.price * 0.05);
-    const sellerPayout = target.price - platformFee;
+    const remainingAmount = Math.max(0, target.price - (target.releasedAmount || 0));
+    const platformFee = Math.round(remainingAmount * 0.05);
+    const sellerPayout = remainingAmount - platformFee;
+    const today = new Date().toISOString().split('T')[0];
 
-    // Credit seller's wallet
-    adjustUserBalance(target.sellerUsername, sellerPayout);
-    recordTransaction({
-      username: target.sellerUsername,
-      type: 'Escrow Payout',
-      amount: sellerPayout,
-      direction: 'credit',
-      description: `Escrow released for ${orderId} (5% fee: ₹${platformFee.toLocaleString('en-IN')})`
-    });
+    if (sellerPayout > 0) {
+      adjustUserBalance(target.sellerUsername, sellerPayout);
+      recordTransaction({
+        username: target.sellerUsername,
+        type: 'Escrow Payout',
+        amount: sellerPayout,
+        direction: 'credit',
+        description: `Escrow released for ${orderId} (5% fee: ₹${platformFee.toLocaleString('en-IN')})`
+      });
+    }
 
     setOrders((prev) =>
       prev.map((o) => {
@@ -623,9 +832,15 @@ export function AppProvider({ children }) {
             ...o,
             status: 'Completed',
             escrowLocked: false,
-            sellerPayout,
-            platformFee,
-            completedAt: new Date().toISOString().split('T')[0]
+            releasedAmount: o.price,
+            milestones: o.milestones
+              ? o.milestones.map((m) =>
+                  m.status === 'released' ? m : { ...m, status: 'released', releasedAt: today }
+                )
+              : null,
+            sellerPayout: (o.sellerPayout || 0) + sellerPayout,
+            platformFee: (o.platformFee || 0) + platformFee,
+            completedAt: today
           };
         }
         return o;
@@ -827,6 +1042,110 @@ export function AppProvider({ children }) {
     addToast('Gig removed successfully.');
   };
 
+  // Project Briefs (Buyer Job Requests)
+  const addBrief = ({ title, cat, budget, deliveryTime, description }) => {
+    if (!currentUser) {
+      setAuthMode('login');
+      setAuthModalOpen(true);
+      addToast('Please sign in to post a project brief', 'warning');
+      return null;
+    }
+
+    const newBrief = {
+      id: `BRIEF-${Math.floor(100 + Math.random() * 900)}`,
+      buyerUsername: currentUser.username,
+      title: title.trim(),
+      cat,
+      budget: Number(budget),
+      deliveryTime,
+      description: description.trim(),
+      status: 'Open',
+      createdAt: new Date().toISOString().split('T')[0],
+      proposals: []
+    };
+
+    setProjectBriefs((prev) => [newBrief, ...prev]);
+    pushNotification(
+      `Brief Posted (${newBrief.id})`,
+      `Your project brief "${newBrief.title.slice(0, 36)}..." is now open for proposals.`,
+      'briefs'
+    );
+    addToast('Project Brief published! Sellers can now submit escrow proposals. 📋');
+    return newBrief;
+  };
+
+  const submitProposal = (briefId, { price, deliveryTime, message, useMilestones }) => {
+    if (!currentUser) {
+      setAuthMode('login');
+      setAuthModalOpen(true);
+      addToast('Please sign in to submit a proposal', 'warning');
+      return false;
+    }
+
+    const newProp = {
+      id: `prop-${Date.now()}`,
+      sellerUsername: currentUser.username,
+      price: Number(price),
+      deliveryTime,
+      useMilestones: !!useMilestones,
+      message: message.trim(),
+      status: 'pending',
+      createdAt: new Date().toISOString().split('T')[0]
+    };
+
+    setProjectBriefs((prev) =>
+      prev.map((b) =>
+        b.id === briefId ? { ...b, proposals: [newProp, ...(b.proposals || [])] } : b
+      )
+    );
+    pushNotification(
+      'New Proposal Received',
+      `${currentUser.username} submitted a ₹${Number(price).toLocaleString('en-IN')} proposal.`,
+      'briefs'
+    );
+    addToast('Proposal submitted! The buyer can now accept & fund escrow. 🚀');
+    return true;
+  };
+
+  const acceptProposal = (briefId, proposalId) => {
+    const brief = projectBriefs.find((b) => b.id === briefId);
+    const prop = brief?.proposals?.find((p) => p.id === proposalId);
+    if (!brief || !prop) return { success: false };
+
+    const syntheticGig = {
+      id: brief.id,
+      title: brief.title,
+      username: prop.sellerUsername,
+      img: 'https://picsum.photos/seed/projectbrief/800/400',
+      price: prop.price
+    };
+
+    const res = createOrder(
+      syntheticGig,
+      prop.useMilestones ? 'Milestone Brief' : 'Project Brief',
+      { price: prop.price, delivery: prop.deliveryTime },
+      { useMilestones: prop.useMilestones }
+    );
+
+    if (res.success) {
+      setProjectBriefs((prev) =>
+        prev.map((b) =>
+          b.id === briefId
+            ? {
+                ...b,
+                status: 'Awarded',
+                awardedTo: prop.sellerUsername,
+                proposals: b.proposals.map((p) =>
+                  p.id === proposalId ? { ...p, status: 'accepted' } : p
+                )
+              }
+            : b
+        )
+      );
+    }
+    return res;
+  };
+
   // Wishlist toggle
   const toggleFavorite = (gigId) => {
     setFavorites((prev) => {
@@ -853,6 +1172,7 @@ export function AppProvider({ children }) {
         conversations,
         transactions,
         notifications,
+        projectBriefs,
         darkMode,
         toggleDarkMode,
         walletModalOpen,
@@ -886,7 +1206,13 @@ export function AppProvider({ children }) {
         requestRevision,
         raiseDispute,
         resolveDispute,
+        submitMilestone,
+        requestMilestoneRevision,
+        approveMilestone,
         completeOrder,
+        addBrief,
+        submitProposal,
+        acceptProposal,
         addReview,
         startOrGetConversation,
         sendMessage,

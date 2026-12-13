@@ -113,6 +113,17 @@ export default function Footer({ navigate }) {
                   href="#"
                   onClick={(e) => {
                     e.preventDefault();
+                    navigate('briefs');
+                  }}
+                >
+                  Project Briefs
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault();
                     navigate('gigs');
                   }}
                 >

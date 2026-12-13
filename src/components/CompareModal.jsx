@@ -38,7 +38,7 @@ export default function CompareModal({ isOpen, onClose, gig, onSelectPackage }) 
                   </div>
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Basic</div>
                 </th>
-                <th style={{ width: '25%', background: '#f0fdf4' }}>
+                <th className="compare-popular-col" style={{ width: '25%' }}>
                   <div style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--primary)' }}>
                     {formatPrice(packages.standard.price)}
                   </div>
@@ -56,37 +56,37 @@ export default function CompareModal({ isOpen, onClose, gig, onSelectPackage }) 
               <tr>
                 <td><strong>Package Details</strong></td>
                 <td>{packages.basic.desc}</td>
-                <td style={{ background: '#f0fdf4' }}>{packages.standard.desc}</td>
+                <td className="compare-popular-col">{packages.standard.desc}</td>
                 <td>{packages.premium.desc}</td>
               </tr>
               <tr>
                 <td><strong>Delivery Time</strong></td>
                 <td>{packages.basic.delivery}</td>
-                <td style={{ background: '#f0fdf4' }}>{packages.standard.delivery}</td>
+                <td className="compare-popular-col">{packages.standard.delivery}</td>
                 <td>{packages.premium.delivery}</td>
               </tr>
               <tr>
                 <td><strong>Revisions</strong></td>
                 <td>{packages.basic.revisions}</td>
-                <td style={{ background: '#f0fdf4' }}>{packages.standard.revisions}</td>
+                <td className="compare-popular-col">{packages.standard.revisions}</td>
                 <td>{packages.premium.revisions}</td>
               </tr>
               <tr>
                 <td><strong>Source Files</strong></td>
                 <td><Check size={16} color="var(--primary)" /></td>
-                <td style={{ background: '#f0fdf4' }}><Check size={16} color="var(--primary)" /></td>
+                <td className="compare-popular-col"><Check size={16} color="var(--primary)" /></td>
                 <td><Check size={16} color="var(--primary)" /></td>
               </tr>
               <tr>
                 <td><strong>Commercial License</strong></td>
                 <td><Check size={16} color="var(--primary)" /></td>
-                <td style={{ background: '#f0fdf4' }}><Check size={16} color="var(--primary)" /></td>
+                <td className="compare-popular-col"><Check size={16} color="var(--primary)" /></td>
                 <td><Check size={16} color="var(--primary)" /></td>
               </tr>
               <tr>
                 <td><strong>VIP Priority Support</strong></td>
                 <td style={{ color: 'var(--text-light)' }}>—</td>
-                <td style={{ background: '#f0fdf4', color: 'var(--text-light)' }}>—</td>
+                <td className="compare-popular-col" style={{ color: 'var(--text-light)' }}>—</td>
                 <td><Check size={16} color="var(--primary)" /></td>
               </tr>
               <tr>
@@ -100,7 +100,7 @@ export default function CompareModal({ isOpen, onClose, gig, onSelectPackage }) 
                     Select Basic
                   </button>
                 </td>
-                <td style={{ background: '#f0fdf4' }}>
+                <td className="compare-popular-col">
                   <button
                     className="btn-primary"
                     style={{ width: '100%', padding: '10px' }}

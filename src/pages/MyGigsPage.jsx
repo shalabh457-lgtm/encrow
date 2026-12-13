@@ -102,7 +102,7 @@ export default function MyGigsPage({ navigate }) {
             </div>
           </div>
           <div className="kpi-card">
-            <div className="kpi-icon" style={{ background: 'var(--accent-gold-light)', color: '#b45309' }}>
+            <div className="kpi-icon" style={{ background: 'var(--accent-gold-light)', color: 'var(--rating-color)' }}>
               <ShieldCheck size={20} />
             </div>
             <div>
@@ -133,7 +133,7 @@ export default function MyGigsPage({ navigate }) {
         {myGigs.length > 0 ? (
           <div
             style={{
-              background: '#ffffff',
+              background: 'var(--bg-card)',
               borderRadius: 'var(--radius-lg)',
               border: '1px solid var(--border-light)',
               overflow: 'hidden',
@@ -164,6 +164,8 @@ export default function MyGigsPage({ navigate }) {
                             <img
                               src={gig.img || gig.cover}
                               alt={gig.title}
+                              loading="lazy"
+                              decoding="async"
                               style={{ width: '64px', height: '48px', borderRadius: 'var(--radius-sm)', objectFit: 'cover' }}
                             />
                             <div>
@@ -188,7 +190,7 @@ export default function MyGigsPage({ navigate }) {
                           </strong>
                         </td>
                         <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: '#b45309' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontWeight: '700', color: 'var(--rating-color)' }}>
                             <Star size={14} fill="#f59e0b" color="#f59e0b" />
                             <span>{rating}</span>
                             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: '400' }}>

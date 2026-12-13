@@ -23,6 +23,7 @@ export default function GigCard({ gig, onSelectGig, onSelectUser }) {
           alt={gig.title}
           className="gig-card-cover"
           loading="lazy"
+          decoding="async"
         />
         {gig.cat && <span className="gig-card-cat-badge">{gig.cat}</span>}
 
@@ -54,6 +55,8 @@ export default function GigCard({ gig, onSelectGig, onSelectUser }) {
             src={gig.userImg || `https://i.pravatar.cc/150?u=${gig.username}`}
             alt={gig.username}
             className="gig-seller-avatar"
+            loading="lazy"
+            decoding="async"
           />
           <div>
             <div className="gig-seller-name">{gig.username}</div>

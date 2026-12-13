@@ -87,12 +87,12 @@ export default function ProfilePage({ routeParams, navigate }) {
   return (
     <div style={{ padding: '40px 0 80px', background: 'var(--bg-main)' }}>
       <div className="container">
-        <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: '32px' }}>
+        <div className="profile-layout">
           {/* Left Column: User Profile Card */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div
               style={{
-                background: '#ffffff',
+                background: 'var(--bg-card)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '32px 24px',
                 border: '1px solid var(--border-light)',
@@ -105,6 +105,8 @@ export default function ProfilePage({ routeParams, navigate }) {
                 <img
                   src={`https://i.pravatar.cc/150?u=${profile.username}`}
                   alt={profile.username}
+                  loading="lazy"
+                  decoding="async"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--border-light)' }}
                 />
                 <span
@@ -116,7 +118,7 @@ export default function ProfilePage({ routeParams, navigate }) {
                     height: 18,
                     borderRadius: '50%',
                     background: '#10b981',
-                    border: '2px solid white'
+                    border: '2px solid var(--bg-card)'
                   }}
                   title="Online Now"
                 />
@@ -138,7 +140,7 @@ export default function ProfilePage({ routeParams, navigate }) {
                   margin: '12px 0 20px',
                   fontSize: '0.9rem',
                   fontWeight: '700',
-                  color: '#b45309'
+                  color: 'var(--rating-color)'
                 }}
               >
                 <Star size={16} fill="#f59e0b" color="#f59e0b" />
@@ -204,19 +206,19 @@ export default function ProfilePage({ routeParams, navigate }) {
 
               {/* Meta details list */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', textAlign: 'left', fontSize: '0.875rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-body)' }}>
                   <MapPin size={17} color="var(--text-muted)" />
                   <span>From: <strong>{profile.country}</strong></span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-body)' }}>
                   <Calendar size={17} color="var(--text-muted)" />
                   <span>Member Since: <strong>{profile.memberSince}</strong></span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-body)' }}>
                   <Clock size={17} color="var(--text-muted)" />
                   <span>Avg. Response: <strong>1 hour</strong></span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#475569' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--text-body)' }}>
                   <Languages size={17} color="var(--text-muted)" />
                   <span>Languages: <strong>{profile.languages}</strong></span>
                 </div>
@@ -226,7 +228,7 @@ export default function ProfilePage({ routeParams, navigate }) {
             {/* Skills & Certifications Card */}
             <div
               style={{
-                background: '#ffffff',
+                background: 'var(--bg-card)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '24px',
                 border: '1px solid var(--border-light)'
@@ -246,7 +248,7 @@ export default function ProfilePage({ routeParams, navigate }) {
                       padding: '6px 12px',
                       fontSize: '0.8rem',
                       fontWeight: '600',
-                      color: '#334155'
+                      color: 'var(--text-body)'
                     }}
                   >
                     {skill}
@@ -261,7 +263,7 @@ export default function ProfilePage({ routeParams, navigate }) {
             {/* Bio Box */}
             <div
               style={{
-                background: '#ffffff',
+                background: 'var(--bg-card)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '32px',
                 border: '1px solid var(--border-light)',
@@ -269,7 +271,7 @@ export default function ProfilePage({ routeParams, navigate }) {
               }}
             >
               <h3 className="gig-section-title">Description</h3>
-              <p style={{ fontSize: '1rem', color: '#334155', lineHeight: 1.7 }}>
+              <p style={{ fontSize: '1rem', color: 'var(--text-body)', lineHeight: 1.7 }}>
                 {profile.description}
               </p>
             </div>

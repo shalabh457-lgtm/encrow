@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { CATEGORIES } from '../data/mockData';
 import GigCard from '../components/GigCard';
 import { Search, Filter, RotateCcw, Frown, ChevronRight, X } from 'lucide-react';
+
+const PAGE_SIZE = 8;
 
 export default function GigsPage({ routeParams, navigate }) {
   const { gigs, favorites, activeCategory, setActiveCategory, searchQuery, setSearchQuery } = useApp();
@@ -18,6 +20,8 @@ export default function GigsPage({ routeParams, navigate }) {
   const [maxPrice, setMaxPrice] = useState('');
   const [appliedBudget, setAppliedBudget] = useState({ min: 0, max: Infinity });
   const [sortBy, setSortBy] = useState('featured');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const loadMoreRef = useRef(null);
 
   // Synchronize when routeParams or global context updates
   useEffect(() => {
@@ -77,6 +81,30 @@ export default function GigsPage({ routeParams, navigate }) {
 
     return result;
   }, [gigs, category, searchTerm, appliedBudget, sortBy, isFavOnly, favorites]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, searchTerm, appliedBudget, sortBy, isFavOnly]);
+
+  const visibleGigs = useMemo(
+    () => filteredGigs.slice(0, visibleCount),
+    [filteredGigs, visibleCount]
+  );
+  const hasMore = visibleCount < filteredGigs.length;
+
+  useEffect(() => {
+    if (!hasMore || !loadMoreRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredGigs.length));
+        }
+      },
+      { rootMargin: '200px' }
+    );
+    observer.observe(loadMoreRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, filteredGigs.length]);
 
   const handleApplyBudget = () => {
     const min = minPrice !== '' ? Number(minPrice) : 0;
@@ -245,16 +273,32 @@ export default function GigsPage({ routeParams, navigate }) {
 
         {/* Gigs List */}
         {filteredGigs.length > 0 ? (
-          <div className="gigs-grid">
-            {filteredGigs.map((gig) => (
-              <GigCard
-                key={gig.id}
-                gig={gig}
-                onSelectGig={(id) => navigate('gig-detail', { id })}
-                onSelectUser={(user) => navigate('profile', { user })}
-              />
-            ))}
-          </div>
+          <>
+            <div className="gigs-grid">
+              {visibleGigs.map((gig) => (
+                <GigCard
+                  key={gig.id}
+                  gig={gig}
+                  onSelectGig={(id) => navigate('gig-detail', { id })}
+                  onSelectUser={(user) => navigate('profile', { user })}
+                />
+              ))}
+            </div>
+
+            {hasMore && (
+              <div ref={loadMoreRef} className="lazy-load-sentinel">
+                <button
+                  type="button"
+                  className="btn-outline"
+                  onClick={() =>
+                    setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredGigs.length))
+                  }
+                >
+                  Load More Services ({filteredGigs.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="empty-state">
             <div className="empty-state-icon">

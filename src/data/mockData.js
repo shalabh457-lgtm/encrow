@@ -18,6 +18,11 @@ export const INITIAL_GIGS = [
     description: "I will design a stunning website design for your business",
     title: "I will design a stunning website design for your business",
     img: "https://picsum.photos/seed/gig021/800/400",
+    gallery: [
+      "https://picsum.photos/seed/gig021/800/400",
+      "https://picsum.photos/seed/gig021b/800/400",
+      "https://picsum.photos/seed/gig021c/800/400"
+    ],
     userImg: "https://i.pravatar.cc/150?u=webdesigner_pro",
     price: 7500,
     starNumber: 45,
@@ -40,6 +45,11 @@ export const INITIAL_GIGS = [
     description: "I will create a professional logo design for your brand",
     title: "I will create a professional logo design for your brand",
     img: "https://picsum.photos/seed/gig022/800/400",
+    gallery: [
+      "https://picsum.photos/seed/gig022/800/400",
+      "https://picsum.photos/seed/gig022b/800/400",
+      "https://picsum.photos/seed/gig022c/800/400"
+    ],
     userImg: "https://i.pravatar.cc/150?u=logocreator99",
     price: 2000,
     starNumber: 60,

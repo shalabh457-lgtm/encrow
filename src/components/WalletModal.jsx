@@ -197,7 +197,7 @@ export default function WalletModal() {
               <div
                 style={{
                   background: 'var(--danger-light)',
-                  color: '#991b1b',
+                  color: 'var(--danger-text)',
                   padding: '10px 12px',
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.84rem',

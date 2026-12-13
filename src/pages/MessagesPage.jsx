@@ -166,6 +166,8 @@ export default function MessagesPage({ routeParams, navigate }) {
                       <img
                         src={`https://i.pravatar.cc/100?u=${other}`}
                         alt={other}
+                        loading="lazy"
+                        decoding="async"
                         style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
                       />
                       <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
@@ -217,6 +219,8 @@ export default function MessagesPage({ routeParams, navigate }) {
                     <img
                       src={`https://i.pravatar.cc/100?u=${getOtherParticipant(activeConv)}`}
                       alt={getOtherParticipant(activeConv)}
+                      loading="lazy"
+                      decoding="async"
                       style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover' }}
                     />
                     <div>

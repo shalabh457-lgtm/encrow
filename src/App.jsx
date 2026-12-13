@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import {
   Routes,
   Route,
@@ -11,18 +11,29 @@ import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
 import CategoryBar from './components/CategoryBar';
 import Footer from './components/Footer';
-import WalletModal from './components/WalletModal';
-import AuthModal from './components/AuthModal';
 import ToastContainer from './components/ToastContainer';
 
-import HomePage from './pages/HomePage';
-import GigsPage from './pages/GigsPage';
-import GigDetailPage from './pages/GigDetailPage';
-import ProfilePage from './pages/ProfilePage';
-import OrdersPage from './pages/OrdersPage';
-import MyGigsPage from './pages/MyGigsPage';
-import AddGigPage from './pages/AddGigPage';
-import MessagesPage from './pages/MessagesPage';
+const WalletModal = lazy(() => import('./components/WalletModal'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+
+const HomePage = lazy(() => import('./pages/HomePage'));
+const GigsPage = lazy(() => import('./pages/GigsPage'));
+const GigDetailPage = lazy(() => import('./pages/GigDetailPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const MyGigsPage = lazy(() => import('./pages/MyGigsPage'));
+const AddGigPage = lazy(() => import('./pages/AddGigPage'));
+const MessagesPage = lazy(() => import('./pages/MessagesPage'));
+const ProjectBriefsPage = lazy(() => import('./pages/ProjectBriefsPage'));
+
+function PageLoader() {
+  return (
+    <div className="page-loader">
+      <div className="page-loader-spinner" />
+      <span>Loading Trust+...</span>
+    </div>
+  );
+}
 
 // Adapter wrappers to read params/query for components
 function GigsWrapper({ navigate }) {
@@ -72,7 +83,7 @@ function AddGigWrapper({ navigate }) {
 function MainApp() {
   const rrdNavigate = useNavigate();
   const location = useLocation();
-  const { activeCategory } = useApp();
+  const { activeCategory, walletModalOpen, authModalOpen } = useApp();
 
   // Scroll to top on route change
   React.useEffect(() => {
@@ -123,29 +134,34 @@ function MainApp() {
 
       {/* Main Page Routes */}
       <main style={{ flex: 1 }}>
-        <Routes>
-          <Route path="/" element={<HomePage navigate={navigate} />} />
-          <Route path="/home" element={<HomePage navigate={navigate} />} />
-          <Route path="/gigs" element={<GigsWrapper navigate={navigate} />} />
-          <Route path="/gig-detail" element={<GigDetailWrapper navigate={navigate} />} />
-          <Route path="/gig-detail/:id" element={<GigDetailWrapper navigate={navigate} />} />
-          <Route path="/profile" element={<ProfileWrapper navigate={navigate} />} />
-          <Route path="/profile/:user" element={<ProfileWrapper navigate={navigate} />} />
-          <Route path="/orders" element={<OrdersPage navigate={navigate} />} />
-          <Route path="/messages" element={<MessagesWrapper navigate={navigate} />} />
-          <Route path="/my-gigs" element={<MyGigsPage navigate={navigate} />} />
-          <Route path="/add-gig" element={<AddGigWrapper navigate={navigate} />} />
-          {/* Fallback route */}
-          <Route path="*" element={<HomePage navigate={navigate} />} />
-        </Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            <Route path="/" element={<HomePage navigate={navigate} />} />
+            <Route path="/home" element={<HomePage navigate={navigate} />} />
+            <Route path="/gigs" element={<GigsWrapper navigate={navigate} />} />
+            <Route path="/gig-detail" element={<GigDetailWrapper navigate={navigate} />} />
+            <Route path="/gig-detail/:id" element={<GigDetailWrapper navigate={navigate} />} />
+            <Route path="/profile" element={<ProfileWrapper navigate={navigate} />} />
+            <Route path="/profile/:user" element={<ProfileWrapper navigate={navigate} />} />
+            <Route path="/orders" element={<OrdersPage navigate={navigate} />} />
+            <Route path="/messages" element={<MessagesWrapper navigate={navigate} />} />
+            <Route path="/my-gigs" element={<MyGigsPage navigate={navigate} />} />
+            <Route path="/add-gig" element={<AddGigWrapper navigate={navigate} />} />
+            <Route path="/briefs" element={<ProjectBriefsPage navigate={navigate} />} />
+            {/* Fallback route */}
+            <Route path="*" element={<HomePage navigate={navigate} />} />
+          </Routes>
+        </Suspense>
       </main>
 
       {/* Footer */}
       <Footer navigate={navigate} />
 
       {/* Global Modals & Notifications */}
-      <WalletModal />
-      <AuthModal />
+      <Suspense fallback={null}>
+        {walletModalOpen && <WalletModal />}
+        {authModalOpen && <AuthModal />}
+      </Suspense>
       <ToastContainer />
     </div>
   );
