@@ -248,18 +248,7 @@ export default function MessagesPage({ routeParams, navigate }) {
 
                 {/* Custom Offer Composer */}
                 {offerOpen && (
-                  <form
-                    onSubmit={handleSendOffer}
-                    style={{
-                      padding: '16px 20px',
-                      background: 'var(--bg-subtle)',
-                      borderBottom: '1px solid var(--border-light)',
-                      display: 'grid',
-                      gridTemplateColumns: '1.5fr 1fr 1fr auto',
-                      gap: '10px',
-                      alignItems: 'end'
-                    }}
-                  >
+                  <form onSubmit={handleSendOffer} className="offer-composer-grid">
                     <div>
                       <label className="form-label" style={{ fontSize: '0.75rem' }}>Offer Scope</label>
                       <input
@@ -335,9 +324,9 @@ export default function MessagesPage({ routeParams, navigate }) {
                     return (
                       <div
                         key={m.id}
+                        className="message-bubble-wrap"
                         style={{
-                          alignSelf: isMine ? 'flex-end' : 'flex-start',
-                          maxWidth: '75%'
+                          alignSelf: isMine ? 'flex-end' : 'flex-start'
                         }}
                       >
                         <div

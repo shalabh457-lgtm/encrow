@@ -186,16 +186,7 @@ export default function AddGigPage({ routeParams, navigate }) {
 
         <div className="add-gig-layout">
           {/* Left Form */}
-          <form
-            onSubmit={handleSubmit}
-            style={{
-              background: 'var(--bg-card)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '36px',
-              border: '1px solid var(--border-light)',
-              boxShadow: 'var(--shadow-sm)'
-            }}
-          >
+          <form onSubmit={handleSubmit} className="add-gig-form-card">
             <div className="form-group">
               <label className="form-label">Gig Title</label>
               <input
@@ -211,7 +202,7 @@ export default function AddGigPage({ routeParams, navigate }) {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="form-row-2">
               <div className="form-group">
                 <label className="form-label">Category</label>
                 <select
@@ -238,7 +229,7 @@ export default function AddGigPage({ routeParams, navigate }) {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="form-row-2">
               <div className="form-group">
                 <label className="form-label">Delivery Timeline</label>
                 <select
@@ -304,7 +295,7 @@ export default function AddGigPage({ routeParams, navigate }) {
               </label>
 
               {/* Add via Image URL */}
-              <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+              <div className="url-add-row">
                 <input
                   type="url"
                   className="form-input"

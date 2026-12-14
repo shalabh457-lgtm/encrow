@@ -305,7 +305,7 @@ export default function HomePage({ navigate }) {
               <Lock size={14} />
               <span>THE TRUST+ ESCROW PROTOCOL</span>
             </span>
-            <h2 className="font-display" style={{ fontSize: '2.4rem', fontWeight: '800', lineHeight: 1.2 }}>
+            <h2 className="font-display escrow-showcase-title">
               How your funds stay 100% protected
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '1rem', marginTop: '12px' }}>
@@ -373,10 +373,7 @@ export default function HomePage({ navigate }) {
               >
                 EARN ON YOUR OWN TERMS
               </span>
-              <h2
-                className="font-display"
-                style={{ fontSize: '2.4rem', fontWeight: '800', margin: '14px 0 10px' }}
-              >
+              <h2 className="font-display cta-banner-title">
                 Have a skill? Start selling on Trust+
               </h2>
               <p style={{ fontSize: '1rem', opacity: 0.95, lineHeight: 1.5 }}>

@@ -179,7 +179,7 @@ export default function GigsPage({ routeParams, navigate }) {
           {/* Left: Category pills & Search */}
           <div className="filter-group">
             {/* Inline Search Box */}
-            <div className="catalog-search-box" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-card)', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-full)', padding: '0 12px', height: '38px', gap: '8px' }}>
+            <div className="catalog-search-box">
               <Search size={14} color="var(--text-muted)" />
               <input
                 type="text"
@@ -189,7 +189,6 @@ export default function GigsPage({ routeParams, navigate }) {
                   setSearchTerm(e.target.value);
                   setSearchQuery(e.target.value);
                 }}
-                style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '0.85rem', width: '180px', color: 'var(--text-main)' }}
               />
               {searchTerm && (
                 <button
@@ -252,7 +251,7 @@ export default function GigsPage({ routeParams, navigate }) {
           </div>
 
           {/* Right: Results Count & Sort Dropdown */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          <div className="catalog-toolbar-right">
             <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', fontWeight: '600' }}>
               <strong>{filteredGigs.length}</strong> services available
             </span>

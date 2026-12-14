@@ -90,7 +90,13 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
     e.preventDefault();
     const query = localSearch.trim();
     setSearchQuery(query);
+    setMobileMenuOpen(false);
     navigate('gigs', query ? { search: query } : {});
+  };
+
+  const handleMobileNav = (route, params = {}) => {
+    setMobileMenuOpen(false);
+    navigate(route, params);
   };
 
   const isTransparent = isHero && !scrolled;
@@ -102,8 +108,10 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
           {/* Left: Brand & Mobile Menu */}
           <div className="nav-left">
             <button
-              className="nav-link-btn"
-              style={{ padding: 6, display: 'none' }}
+              type="button"
+              className="nav-link-btn mobile-menu-toggle"
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             >
               {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -113,7 +121,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
               href="#"
               onClick={(e) => {
                 e.preventDefault();
-                navigate('home');
+                handleMobileNav('home');
               }}
               className="brand-logo"
             >
@@ -150,7 +158,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                 e.preventDefault();
                 navigate('gigs');
               }}
-              className="nav-link-btn"
+              className="nav-link-btn nav-desktop-only"
             >
               Explore Gigs
             </a>
@@ -160,7 +168,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                 e.preventDefault();
                 navigate('briefs');
               }}
-              className="nav-link-btn"
+              className="nav-link-btn nav-desktop-only"
             >
               Project Briefs
             </a>
@@ -179,7 +187,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
               <>
                 {/* Wallet Balance Pill */}
                 <div
-                  className="wallet-pill"
+                  className="wallet-pill nav-desktop-only"
                   onClick={() => setWalletModalOpen(true)}
                   title="Wallet, Withdrawals & Ledger"
                 >
@@ -190,7 +198,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
 
                 {/* Messages Shortcut */}
                 <button
-                  className="nav-link-btn"
+                  className="nav-link-btn nav-desktop-only"
                   onClick={() => navigate('messages')}
                   title="Messages & Custom Offers"
                 >
@@ -324,7 +332,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
 
                 {/* Favorites Shortcut */}
                 <button
-                  className="nav-link-btn"
+                  className="nav-link-btn nav-desktop-only"
                   onClick={() => navigate('gigs', { favOnly: true })}
                   title="Saved Favorites"
                   style={{ position: 'relative' }}
@@ -484,7 +492,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
             ) : (
               <>
                 <button
-                  className="nav-link-btn"
+                  className="nav-link-btn nav-desktop-only"
                   onClick={() => {
                     setAuthMode('login');
                     setAuthModalOpen(true);
@@ -494,7 +502,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                 </button>
 
                 <button
-                  className="btn-primary"
+                  className="btn-primary nav-desktop-only"
                   onClick={() => {
                     setAuthMode('register');
                     setAuthModalOpen(true);
@@ -505,7 +513,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
 
                 {/* Instant Demo Switcher for Evaluation */}
                 <button
-                  className="nav-link-btn"
+                  className="nav-link-btn nav-desktop-only"
                   style={{
                     fontSize: '0.8rem',
                     color: isTransparent ? '#6ee7b7' : 'var(--primary)',
@@ -523,6 +531,105 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
             )}
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="mobile-nav-drawer">
+            <form onSubmit={handleSearchSubmit} className="mobile-nav-search">
+              <input
+                type="text"
+                placeholder="Search gigs, services, skills..."
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+              />
+              <button type="submit" aria-label="Search">
+                <Search size={16} />
+              </button>
+            </form>
+
+            <div className="mobile-nav-links">
+              <button type="button" className="mobile-nav-item" onClick={() => handleMobileNav('gigs')}>
+                <Search size={16} />
+                <span>Explore Gigs</span>
+              </button>
+              <button type="button" className="mobile-nav-item" onClick={() => handleMobileNav('briefs')}>
+                <ShieldCheck size={16} />
+                <span>Project Briefs</span>
+              </button>
+
+              {currentUser ? (
+                <>
+                  <button
+                    type="button"
+                    className="mobile-nav-item"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setWalletModalOpen(true);
+                    }}
+                  >
+                    <Wallet size={16} />
+                    <span>Wallet (₹{(currentUser.walletBalance || 0).toLocaleString('en-IN')})</span>
+                  </button>
+                  <button type="button" className="mobile-nav-item" onClick={() => handleMobileNav('messages')}>
+                    <MessageSquare size={16} />
+                    <span>Messages & Offers</span>
+                  </button>
+                  <button type="button" className="mobile-nav-item" onClick={() => handleMobileNav('orders')}>
+                    <ShoppingBag size={16} />
+                    <span>Orders & Escrow ({userOrders.length})</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-nav-item"
+                    onClick={() => handleMobileNav('gigs', { favOnly: true })}
+                  >
+                    <Heart size={16} />
+                    <span>Saved Favorites ({favorites.length})</span>
+                  </button>
+                </>
+              ) : (
+                <div className="mobile-nav-auth">
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setAuthMode('login');
+                      setAuthModalOpen(true);
+                    }}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      setAuthMode('register');
+                      setAuthModalOpen(true);
+                    }}
+                  >
+                    Join
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      quickDemoLogin('buyer');
+                    }}
+                  >
+                    <Sparkles size={14} />
+                    <span>Quick Demo User</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </header>
   );

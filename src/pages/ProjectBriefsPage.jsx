@@ -395,7 +395,7 @@ export default function ProjectBriefsPage({ navigate }) {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Category</label>
                   <select
@@ -480,7 +480,7 @@ export default function ProjectBriefsPage({ navigate }) {
             </div>
 
             <form onSubmit={handleSendProposal}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+              <div className="form-row-2">
                 <div className="form-group">
                   <label className="form-label">Your Quote (₹)</label>
                   <input
