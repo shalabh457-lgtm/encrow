@@ -96,9 +96,25 @@ export default function GigDetailPage({ routeParams, navigate }) {
 
   const activePackage = packages[activePackageKey] || packages.basic;
 
-  const handleShare = () => {
-    navigator.clipboard?.writeText(window.location.href);
-    addToast('Gig link copied to clipboard! 📋');
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/gig-detail/${gig.id}`;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = shareUrl;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
+      addToast('Gig link copied to clipboard! 📋');
+    } catch {
+      addToast(`Copy this link: ${shareUrl}`, 'info');
+    }
   };
 
   const handleContactSeller = () => {
