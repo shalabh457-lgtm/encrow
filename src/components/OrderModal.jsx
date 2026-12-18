@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 import { X, ShieldCheck, CheckCircle2, Clock, RotateCcw, Layers } from 'lucide-react';
 
 export default function OrderModal({ isOpen, onClose, gig, packageInfo, packageType, onSuccess }) {
-  const { currentUser, createOrder, setWalletModalOpen } = useApp();
+  const { currentUser, createOrder, setWalletModalOpen, formatPrice } = useApp();
   const [loading, setLoading] = useState(false);
   const [useMilestones, setUseMilestones] = useState(true);
 

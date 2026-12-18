@@ -1,10 +1,9 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 import { PlusCircle, Trash2, Eye, Briefcase, Star, Pencil, Wallet, ShieldCheck, ShoppingBag } from 'lucide-react';
 
 export default function MyGigsPage({ navigate }) {
-  const { gigs, orders, currentUser, deleteGig, setAuthModalOpen, setAuthMode, quickDemoLogin } = useApp();
+  const { gigs, orders, currentUser, deleteGig, setAuthModalOpen, setAuthMode, quickDemoLogin, formatPrice } = useApp();
 
   if (!currentUser) {
     return (

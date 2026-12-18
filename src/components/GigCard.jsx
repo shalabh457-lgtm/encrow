@@ -1,10 +1,9 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Star, Heart, Clock } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 
-export default function GigCard({ gig, onSelectGig, onSelectUser }) {
-  const { favorites, toggleFavorite } = useApp();
+const GigCard = memo(function GigCard({ gig, onSelectGig, onSelectUser }) {
+  const { favorites, toggleFavorite, formatPrice } = useApp();
   const isFav = favorites.includes(gig.id);
 
   const rating = !isNaN(gig.totalStars / gig.starNumber)
@@ -91,4 +90,6 @@ export default function GigCard({ gig, onSelectGig, onSelectUser }) {
       </div>
     </div>
   );
-}
+});
+
+export default GigCard;

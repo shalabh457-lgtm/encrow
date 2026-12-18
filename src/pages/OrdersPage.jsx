@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 import {
   ShieldCheck,
   ShoppingBag,
@@ -33,7 +32,8 @@ export default function OrdersPage({ navigate }) {
     startOrGetConversation,
     setAuthModalOpen,
     setAuthMode,
-    quickDemoLogin
+    quickDemoLogin,
+    formatPrice
   } = useApp();
 
   const [filterTab, setFilterTab] = useState('all');

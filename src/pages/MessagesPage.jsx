@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 import {
   MessageSquare,
   Send,
@@ -19,7 +18,8 @@ export default function MessagesPage({ routeParams, navigate }) {
     acceptOffer,
     setAuthModalOpen,
     setAuthMode,
-    quickDemoLogin
+    quickDemoLogin,
+    formatPrice
   } = useApp();
 
   const userConvs = currentUser

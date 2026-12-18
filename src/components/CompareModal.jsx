@@ -1,8 +1,9 @@
 import React from 'react';
 import { X, Check } from 'lucide-react';
-import { formatPrice } from '../data/mockData';
+import { useApp } from '../context/AppContext';
 
 export default function CompareModal({ isOpen, onClose, gig, onSelectPackage }) {
+  const { formatPrice } = useApp();
   if (!isOpen || !gig) return null;
 
   const basePrice = gig.price;

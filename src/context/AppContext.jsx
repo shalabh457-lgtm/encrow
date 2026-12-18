@@ -1,5 +1,11 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { INITIAL_GIGS, INITIAL_USERS, INITIAL_ORDERS } from '../data/mockData';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  INITIAL_GIGS,
+  INITIAL_USERS,
+  INITIAL_ORDERS,
+  FALLBACK_EXCHANGE_RATES,
+  formatPrice as formatPriceHelper
+} from '../data/mockData';
 
 const AppContext = createContext(null);
 
@@ -291,9 +297,43 @@ export function AppProvider({ children }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [toasts, setToasts] = useState([]);
 
+  // Currency & Live Exchange Rates (Frankfurter JSON REST API)
+  const [currency, setCurrency] = useState(() => getStorage('currency', 'INR'));
+  const [exchangeRates, setExchangeRates] = useState(FALLBACK_EXCHANGE_RATES);
+  const [ratesStatus, setRatesStatus] = useState('loading'); // 'loading' | 'live' | 'fallback'
+  const [ratesDate, setRatesDate] = useState('');
+
   // OTP / Registration state
   const [pendingRegistration, setPendingRegistration] = useState(null);
   const [generatedOtp, setGeneratedOtp] = useState('');
+
+  // Fetch live exchange rates from Frankfurter REST API
+  useEffect(() => {
+    let active = true;
+    const fetchRates = async () => {
+      try {
+        const res = await fetch('https://api.frankfurter.app/latest?from=INR&to=USD,EUR,GBP');
+        if (!res.ok) throw new Error('Failed to fetch exchange rates');
+        const data = await res.json();
+        if (active && data?.rates) {
+          setExchangeRates({ INR: 1, ...data.rates });
+          setRatesDate(data.date || '');
+          setRatesStatus('live');
+        }
+      } catch {
+        if (active) setRatesStatus('fallback');
+      }
+    };
+    fetchRates();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => { setStorage('currency', currency); }, [currency]);
+
+  const formatPrice = useCallback(
+    (amountInInr) => formatPriceHelper(amountInInr, currency, exchangeRates),
+    [currency, exchangeRates]
+  );
 
   // Sync to localStorage
   useEffect(() => { setStorage('currentUser', currentUser); }, [currentUser]);
@@ -1175,6 +1215,12 @@ export function AppProvider({ children }) {
         projectBriefs,
         darkMode,
         toggleDarkMode,
+        currency,
+        setCurrency,
+        exchangeRates,
+        ratesStatus,
+        ratesDate,
+        formatPrice,
         walletModalOpen,
         setWalletModalOpen,
         authModalOpen,

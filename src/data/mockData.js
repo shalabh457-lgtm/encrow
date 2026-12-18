@@ -533,7 +533,31 @@ export const HERO_IMAGES = [
   "/assets/images/hero6.png"
 ];
 
-export function formatPrice(price) {
-  if (typeof price !== 'number') return `₹${price || 0}`;
-  return '₹' + price.toLocaleString('en-IN');
+export const CURRENCIES = {
+  INR: { code: 'INR', symbol: '₹', locale: 'en-IN', label: '₹ INR' },
+  USD: { code: 'USD', symbol: '$', locale: 'en-US', label: '$ USD' },
+  EUR: { code: 'EUR', symbol: '€', locale: 'de-DE', label: '€ EUR' },
+  GBP: { code: 'GBP', symbol: '£', locale: 'en-GB', label: '£ GBP' }
+};
+
+export const FALLBACK_EXCHANGE_RATES = {
+  INR: 1,
+  USD: 0.0118,
+  EUR: 0.0109,
+  GBP: 0.0093
+};
+
+export function formatPrice(price, currency = 'INR', rates = FALLBACK_EXCHANGE_RATES) {
+  const num = Number(price);
+  if (isNaN(num)) return `₹${price || 0}`;
+  const meta = CURRENCIES[currency] || CURRENCIES.INR;
+  const rate = rates?.[currency] ?? FALLBACK_EXCHANGE_RATES[currency] ?? 1;
+  const converted = currency === 'INR' ? Math.round(num) : Number((num * rate).toFixed(2));
+  return (
+    meta.symbol +
+    converted.toLocaleString(meta.locale, {
+      minimumFractionDigits: currency === 'INR' ? 0 : 2,
+      maximumFractionDigits: currency === 'INR' ? 0 : 2
+    })
+  );
 }

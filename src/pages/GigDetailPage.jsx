@@ -1,6 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useApp } from '../context/AppContext';
-import { formatPrice } from '../data/mockData';
 
 const CompareModal = lazy(() => import('../components/CompareModal'));
 const OrderModal = lazy(() => import('../components/OrderModal'));
@@ -35,7 +34,8 @@ export default function GigDetailPage({ routeParams, navigate }) {
     reviews,
     addReview,
     startOrGetConversation,
-    currentUser
+    currentUser,
+    formatPrice
   } = useApp();
 
   const gigId = routeParams?.id;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { CATEGORIES, formatPrice } from '../data/mockData';
+import { CATEGORIES } from '../data/mockData';
 import {
   FileText,
   PlusCircle,
@@ -23,7 +23,8 @@ export default function ProjectBriefsPage({ navigate }) {
     submitProposal,
     acceptProposal,
     setAuthModalOpen,
-    setAuthMode
+    setAuthMode,
+    formatPrice
   } = useApp();
 
   const [statusTab, setStatusTab] = useState('all'); // 'all' | 'open' | 'awarded' | 'mine'

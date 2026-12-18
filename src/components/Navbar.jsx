@@ -31,6 +31,11 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
     markAllNotificationsRead,
     darkMode,
     toggleDarkMode,
+    currency,
+    setCurrency,
+    ratesStatus,
+    ratesDate,
+    formatPrice,
     setWalletModalOpen,
     setAuthModalOpen,
     setAuthMode,
@@ -173,6 +178,33 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
               Project Briefs
             </a>
 
+            {/* Live Currency Selector (Frankfurter REST API) */}
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              aria-label="Select display currency"
+              title={
+                ratesStatus === 'live'
+                  ? `Live exchange rates via Frankfurter API (${ratesDate})`
+                  : 'Display currency (fallback rates)'
+              }
+              style={{
+                padding: '6px 10px',
+                borderRadius: 'var(--radius-full)',
+                border: '1px solid var(--border-light)',
+                background: 'var(--bg-card)',
+                color: 'var(--dark)',
+                fontSize: '0.78rem',
+                fontWeight: '700',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="INR">₹ INR</option>
+              <option value="USD">$ USD</option>
+              <option value="EUR">€ EUR</option>
+              <option value="GBP">£ GBP</option>
+            </select>
+
             {/* Dark Mode Toggle */}
             <button
               className="theme-toggle-btn"
@@ -192,7 +224,7 @@ export default function Navbar({ currentRoute, navigate, isHero = false }) {
                   title="Wallet, Withdrawals & Ledger"
                 >
                   <Wallet size={16} />
-                  <span>₹{(currentUser.walletBalance || 0).toLocaleString('en-IN')}</span>
+                  <span>{formatPrice(currentUser.walletBalance || 0)}</span>
                   <span className="add-icon">+</span>
                 </div>
 
