@@ -7,7 +7,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   History,
-  Landmark
+  Landmark,
+  QrCode,
+  Copy,
+  Check
 } from 'lucide-react';
 
 export default function WalletModal() {
@@ -17,13 +20,16 @@ export default function WalletModal() {
     currentUser,
     topUpWallet,
     withdrawWallet,
-    transactions
+    transactions,
+    addToast
   } = useApp();
 
   const [activeTab, setActiveTab] = useState('topup'); // 'topup' | 'withdraw' | 'history'
   const [customAmount, setCustomAmount] = useState('');
   const [selectedPreset, setSelectedPreset] = useState(2000);
   const [paymentMethod, setPaymentMethod] = useState('UPI (GPay / PhonePe)');
+  const [showUpiQr, setShowUpiQr] = useState(true);
+  const [upiCopied, setUpiCopied] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [withdrawMethod, setWithdrawMethod] = useState('UPI');
   const [withdrawDest, setWithdrawDest] = useState('');
@@ -33,6 +39,17 @@ export default function WalletModal() {
   if (!walletModalOpen) return null;
 
   const presets = [500, 1000, 2000, 5000, 10000];
+  const effectiveAmount = Number(customAmount || selectedPreset || 0);
+  const upiId = 'trustplus.escrow@upi';
+  const upiUri = `upi://pay?pa=${upiId}&pn=TrustPlus%20Escrow&am=${effectiveAmount}&cu=INR&tn=TrustPlus%20Wallet%20TopUp`;
+  const upiQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=168x168&margin=8&data=${encodeURIComponent(upiUri)}`;
+
+  const handleCopyUpi = () => {
+    navigator.clipboard?.writeText(upiId);
+    setUpiCopied(true);
+    addToast('UPI ID copied to clipboard! 📋');
+    setTimeout(() => setUpiCopied(false), 2000);
+  };
 
   const handlePresetClick = (amt) => {
     setSelectedPreset(amt);
@@ -176,16 +193,91 @@ export default function WalletModal() {
               </select>
             </div>
 
+            {/* Dynamic UPI QR Code Card */}
+            {paymentMethod === 'UPI (GPay / PhonePe)' && effectiveAmount > 0 && (
+              <div
+                style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-light)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '14px',
+                  marginBottom: '16px'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: showUpiQr ? '12px' : 0
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '700', fontSize: '0.86rem', color: 'var(--dark)' }}>
+                    <QrCode size={16} color="var(--primary)" />
+                    <span>Scan UPI QR for ₹{effectiveAmount.toLocaleString('en-IN')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowUpiQr((prev) => !prev)}
+                    style={{ fontSize: '0.76rem', fontWeight: '700', color: 'var(--primary)' }}
+                  >
+                    {showUpiQr ? 'Hide QR' : 'Show QR'}
+                  </button>
+                </div>
+
+                {showUpiQr && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        background: '#ffffff',
+                        padding: '8px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border-light)',
+                        flexShrink: 0
+                      }}
+                    >
+                      <img
+                        src={upiQrUrl}
+                        alt={`UPI QR code for ₹${effectiveAmount}`}
+                        width={136}
+                        height={136}
+                        style={{ display: 'block', borderRadius: '4px' }}
+                      />
+                    </div>
+                    <div style={{ flex: 1, minWidth: '170px', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                      <div style={{ fontWeight: '700', color: 'var(--dark)', marginBottom: '4px' }}>
+                        GPay • PhonePe • Paytm • BHIM
+                      </div>
+                      <p style={{ marginBottom: '8px' }}>
+                        Scan with any UPI app to pay <strong>₹{effectiveAmount.toLocaleString('en-IN')}</strong> into Trust+ Escrow Wallet.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleCopyUpi}
+                        className="btn-outline"
+                        style={{ padding: '5px 10px', fontSize: '0.75rem' }}
+                      >
+                        {upiCopied ? <Check size={13} color="var(--primary)" /> : <Copy size={13} />}
+                        <span>{upiCopied ? 'Copied!' : upiId}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               className="btn-submit"
               onClick={handlePay}
-              disabled={loading}
+              disabled={loading || effectiveAmount <= 0}
               style={{ width: '100%' }}
             >
               {loading
                 ? 'Processing...'
-                : `Add ₹${Number(customAmount || selectedPreset || 0).toLocaleString('en-IN')} to Wallet`}
+                : paymentMethod === 'UPI (GPay / PhonePe)' && showUpiQr
+                ? `I've Paid — Credit ₹${effectiveAmount.toLocaleString('en-IN')} to Wallet`
+                : `Add ₹${effectiveAmount.toLocaleString('en-IN')} to Wallet`}
             </button>
           </>
         )}

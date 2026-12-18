@@ -19,7 +19,11 @@ import {
   Award,
   Globe,
   ChevronDown,
-  Images
+  Images,
+  QrCode,
+  Download,
+  Copy,
+  X
 } from 'lucide-react';
 
 export default function GigDetailPage({ routeParams, navigate }) {
@@ -40,6 +44,7 @@ export default function GigDetailPage({ routeParams, navigate }) {
   const [activePackageKey, setActivePackageKey] = useState('basic');
   const [compareModalOpen, setCompareModalOpen] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [newRating, setNewRating] = useState(5);
   const [newComment, setNewComment] = useState('');
@@ -96,8 +101,10 @@ export default function GigDetailPage({ routeParams, navigate }) {
 
   const activePackage = packages[activePackageKey] || packages.basic;
 
+  const shareUrl = `${window.location.origin}/gig-detail/${gig.id}`;
+  const gigQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=10&data=${encodeURIComponent(shareUrl)}`;
+
   const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/gig-detail/${gig.id}`;
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(shareUrl);
@@ -114,6 +121,24 @@ export default function GigDetailPage({ routeParams, navigate }) {
       addToast('Gig link copied to clipboard! 📋');
     } catch {
       addToast(`Copy this link: ${shareUrl}`, 'info');
+    }
+  };
+
+  const handleDownloadQr = async () => {
+    try {
+      const res = await fetch(gigQrUrl);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `trustplus-gig-${gig.id}-qr.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      addToast('Gig QR code downloaded! 📥');
+    } catch {
+      window.open(gigQrUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -198,6 +223,15 @@ export default function GigDetailPage({ routeParams, navigate }) {
                   >
                     <Share2 size={15} />
                     <span>Share</span>
+                  </button>
+                  <button
+                    className="btn-outline"
+                    style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                    onClick={() => setQrModalOpen(true)}
+                    title="Show Scannable QR Code"
+                  >
+                    <QrCode size={15} />
+                    <span>QR</span>
                   </button>
                   <button
                     className={`btn-outline ${isFav ? 'active' : ''}`}
@@ -611,6 +645,70 @@ export default function GigDetailPage({ routeParams, navigate }) {
           </div>
         </div>
       </div>
+
+      {/* Share Gig QR Code Modal */}
+      {qrModalOpen && (
+        <div className="modal-overlay" onClick={() => setQrModalOpen(false)}>
+          <div className="modal-card" style={{ maxWidth: '400px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 className="modal-title">
+                <QrCode size={20} color="var(--primary)" />
+                <span>Share Gig via QR</span>
+              </h2>
+              <button className="modal-close-btn" onClick={() => setQrModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: '#ffffff',
+                padding: '16px',
+                borderRadius: 'var(--radius-md)',
+                border: '1px solid var(--border-light)',
+                display: 'inline-block',
+                margin: '8px auto 16px'
+              }}
+            >
+              <img
+                src={gigQrUrl}
+                alt={`QR code for ${gig.title}`}
+                width={210}
+                height={210}
+                style={{ display: 'block', borderRadius: '6px' }}
+              />
+            </div>
+
+            <div style={{ fontWeight: '700', fontSize: '0.95rem', color: 'var(--dark)', marginBottom: '4px' }}>
+              {gig.title}
+            </div>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '18px' }}>
+              by <strong>{gig.username}</strong> • Starting at <strong>{formatPrice(gig.price)}</strong>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                type="button"
+                className="btn-outline"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={handleShare}
+              >
+                <Copy size={15} />
+                <span>Copy Link</span>
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={handleDownloadQr}
+              >
+                <Download size={15} />
+                <span>Download PNG</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <Suspense fallback={null}>
